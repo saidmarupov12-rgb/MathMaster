@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<title>MathSolver Pro</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;700;800&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0f0f0f;--bg2:#161616;--surface:#1c1c1c;--surface2:#242424;
+  --border:#2c2c2c;--green:#4ade80;--green2:#22c55e;--green3:#16a34a;
+  --text:#f4f4f4;--muted:#777;--hot:#ef4444;--blue:#60a5fa;
+  --yellow:#fbbf24;--purple:#a78bfa;--r:16px;
+  --p1:#ff4757;--p2:#2ed573;--p3:#ffa502;--p4:#1e90ff;--gold:#ffd700;
+}
+html,body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;overflow-x:hidden;}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.85);opacity:0}60%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(74,222,128,.4)}50%{box-shadow:0 0 0 8px rgba(74,222,128,0)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@keyframes glow{0%,100%{box-shadow:0 0 20px currentColor}50%{box-shadow:0 0 40px currentColor}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
+
+/* ── SCREENS ── */
+.screen{display:none;flex-direction:column;min-height:100vh;padding-bottom:40px;}
+.screen.active{display:flex;animation:fadeUp .3s ease;}
+.duel-screen{display:none;flex-direction:column;min-height:100vh;}
+.duel-screen.active{display:flex;animation:fadeUp .3s ease;}
+
+/* ── NAVBAR ── */
+.navbar{display:flex;align-items:center;gap:12px;padding:16px 18px 12px;position:sticky;top:0;z-index:99;background:rgba(15,15,15,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);}
+.back-btn{width:36px;height:36px;border-radius:50%;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;flex-shrink:0;transition:all .2s;}
+.back-btn:active{background:var(--surface2);transform:scale(.92);}
+.nav-title{font-size:18px;font-weight:800;}
+
+/* ── HOME ── */
+.home-hero{padding:32px 20px 20px;text-align:center;background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(74,222,128,.08),transparent 70%);}
+.home-logo{width:64px;height:64px;border-radius:20px;background:linear-gradient(135deg,var(--green2),var(--green3));display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 14px;box-shadow:0 8px 32px rgba(34,197,94,.3);animation:pulse 2.5s infinite;}
+.home-title{font-size:30px;font-weight:800;letter-spacing:-1px;background:linear-gradient(135deg,var(--green) 0%,#a3e635 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:5px;}
+.home-sub{color:var(--muted);font-size:13px;}
+
+/* ── GRID ── */
+.modules-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px;}
+.card{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--r);padding:24px 14px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer;position:relative;transition:all .2s;-webkit-tap-highlight-color:transparent;}
+.card:active{transform:scale(.95);}
+.card-icon{font-family:'JetBrains Mono',monospace;font-size:28px;font-weight:700;line-height:1;}
+.card-label{font-size:12px;font-weight:700;color:#bbb;text-align:center;line-height:1.3;}
+.hot-badge{position:absolute;top:-9px;right:-7px;background:var(--hot);color:#fff;font-size:9px;font-weight:800;padding:3px 7px;border-radius:20px;}
+.new-badge{position:absolute;top:-9px;right:-7px;background:var(--blue);color:#fff;font-size:9px;font-weight:800;padding:3px 7px;border-radius:20px;}
+.duel-badge{position:absolute;top:-9px;right:-7px;background:var(--gold);color:#000;font-size:9px;font-weight:800;padding:3px 7px;border-radius:20px;}
+.c-green .card-icon{color:var(--green);}
+.c-blue .card-icon{color:var(--blue);}
+.c-yellow .card-icon{color:var(--yellow);}
+.c-purple .card-icon{color:var(--purple);}
+.c-red .card-icon{color:#f87171;}
+.c-pink .card-icon{color:#f472b6;}
+.c-gold .card-icon{color:var(--gold);}
+.c-gold{border-color:rgba(255,215,0,.2);}
+
+/* ── BUTTONS ── */
+.btn-main{margin:4px 16px 0;background:linear-gradient(135deg,var(--green2),var(--green3));color:#fff;border:none;border-radius:100px;padding:18px 0;font-size:14px;font-weight:800;letter-spacing:2px;text-transform:uppercase;cursor:pointer;width:calc(100% - 32px);box-shadow:0 6px 28px rgba(34,197,94,.35);transition:all .2s;}
+.btn-main:active{transform:scale(.97);}
+.inner-content{padding:20px 18px 0;flex:1;}
+label{font-size:11px;color:var(--muted);margin-bottom:6px;display:block;letter-spacing:.5px;text-transform:uppercase;}
+input,select{width:100%;background:var(--surface);border:1.5px solid var(--border);border-radius:12px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:15px;padding:12px 14px;outline:none;transition:border-color .2s;margin-bottom:12px;-webkit-appearance:none;}
+input:focus,select:focus{border-color:var(--green);}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+.chip-grid{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px;}
+.chip{background:var(--surface);border:1.5px solid var(--border);border-radius:8px;padding:7px 11px;font-family:'JetBrains Mono',monospace;font-size:11px;color:#bbb;cursor:pointer;transition:all .2s;white-space:nowrap;}
+.chip:active{border-color:var(--green);color:var(--green);}
+.result-box{background:var(--surface2);border:1.5px solid var(--border);border-radius:14px;padding:16px;font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--green);min-height:54px;word-break:break-all;display:none;margin-bottom:14px;line-height:1.7;}
+.result-box.show{display:block;animation:pop .25s ease;}
+.result-box.err{color:#f87171;}
+.btn-calc{background:linear-gradient(135deg,var(--green2),var(--green3));color:#fff;border:none;border-radius:12px;padding:15px;font-size:14px;font-weight:700;cursor:pointer;width:100%;box-shadow:0 4px 18px rgba(34,197,94,.28);transition:all .2s;margin-bottom:10px;}
+.btn-calc:active{opacity:.85;transform:scale(.98);}
+.btn-sec{background:var(--surface);border:1.5px solid var(--border);color:var(--text);border-radius:12px;padding:13px;font-size:13px;font-weight:700;cursor:pointer;width:100%;transition:all .2s;}
+
+/* ── CALC ── */
+.calc-display{background:var(--bg);border:1.5px solid var(--border);border-radius:14px;padding:18px 16px;text-align:right;margin-bottom:14px;min-height:80px;display:flex;flex-direction:column;justify-content:flex-end;}
+.calc-expr{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--muted);min-height:18px;word-break:break-all;}
+.calc-val{font-family:'JetBrains Mono',monospace;font-size:32px;font-weight:700;color:var(--text);word-break:break-all;}
+.calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.calc-btn{background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:18px 0;font-size:17px;font-weight:700;color:var(--text);cursor:pointer;text-align:center;transition:all .15s;-webkit-tap-highlight-color:transparent;font-family:'Syne',sans-serif;}
+.calc-btn:active{transform:scale(.9);background:var(--surface2);}
+.calc-btn.op{color:var(--green);background:rgba(74,222,128,.07);}
+.calc-btn.eq{background:linear-gradient(135deg,var(--green2),var(--green3));color:#fff;border-color:transparent;box-shadow:0 4px 14px rgba(34,197,94,.3);}
+.calc-btn.clear{color:#f87171;}
+
+/* ── GRAFIK ── */
+.chart-wrap{background:var(--surface);border:1.5px solid var(--border);border-radius:14px;padding:14px;margin-bottom:14px;height:240px;}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto;padding-bottom:2px;}
+.tab{background:var(--surface);border:1.5px solid var(--border);border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .2s;}
+.tab.active{border-color:var(--green);color:var(--green);background:rgba(74,222,128,.07);}
+
+/* ── STAT ── */
+.stat-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.stat-card{background:var(--surface2);border:1.5px solid var(--border);border-radius:12px;padding:14px;text-align:center;}
+.stat-val{font-size:18px;font-weight:800;color:var(--green);font-family:'JetBrains Mono',monospace;}
+.stat-lab{font-size:11px;color:var(--muted);margin-top:4px;}
+
+/* ── SOLO GAME ── */
+.game-score{display:flex;justify-content:space-between;align-items:center;background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:12px 16px;margin-bottom:14px;}
+.score-item{text-align:center;}
+.score-val{font-size:22px;font-weight:800;color:var(--green);}
+.score-lab{font-size:10px;color:var(--muted);letter-spacing:.5px;}
+.game-question{background:var(--surface2);border:1.5px solid var(--border);border-radius:14px;padding:20px;text-align:center;font-size:28px;font-weight:800;margin-bottom:14px;font-family:'JetBrains Mono',monospace;min-height:80px;display:flex;align-items:center;justify-content:center;}
+.answers-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.ans-btn{background:var(--surface);border:2px solid var(--border);border-radius:12px;padding:16px;font-size:18px;font-weight:700;font-family:'JetBrains Mono',monospace;cursor:pointer;text-align:center;transition:all .2s;}
+.ans-btn.correct{border-color:var(--green);background:rgba(74,222,128,.12);color:var(--green);}
+.ans-btn.wrong{border-color:#f87171;background:rgba(248,113,113,.1);color:#f87171;}
+.progress-bar{height:4px;background:var(--border);border-radius:4px;margin-bottom:12px;overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--green2),#a3e635);border-radius:4px;transition:width .4s;}
+.timer-bar{height:4px;background:var(--border);border-radius:4px;margin-bottom:10px;overflow:hidden;}
+.timer-fill{height:100%;background:var(--green);border-radius:4px;transition:width .1s linear;}
+
+/* ══════════════════════════════
+   DUEL STYLES
+══════════════════════════════ */
+/* ══ AI ASSISTANT STYLES ══ */
+.ai-header{padding:28px 18px 16px;text-align:center;background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(168,85,247,.1),transparent 70%);}
+.ai-logo{width:60px;height:60px;border-radius:18px;background:linear-gradient(135deg,#a855f7,#6366f1);display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 12px;box-shadow:0 8px 32px rgba(168,85,247,.35);}
+.ai-title{font-size:22px;font-weight:800;background:linear-gradient(135deg,#a855f7,#818cf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px;}
+.ai-sub{color:var(--muted);font-size:12px;}
+
+.ai-tabs{display:flex;gap:8px;padding:0 18px 14px;overflow-x:auto;}
+.ai-tab{background:var(--surface);border:1.5px solid var(--border);border-radius:20px;padding:8px 16px;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap;transition:all .2s;flex-shrink:0;}
+.ai-tab.active{border-color:#a855f7;color:#a855f7;background:rgba(168,85,247,.08);}
+
+/* Chat */
+.chat-wrap{display:flex;flex-direction:column;height:calc(100vh - 280px);min-height:300px;}
+.chat-messages{flex:1;overflow-y:auto;padding:0 18px;display:flex;flex-direction:column;gap:10px;}
+.msg{max-width:85%;padding:12px 14px;border-radius:14px;font-size:14px;line-height:1.6;animation:fadeUp .2s ease;}
+.msg.user{align-self:flex-end;background:linear-gradient(135deg,#a855f7,#6366f1);color:#fff;border-bottom-right-radius:4px;}
+.msg.ai{align-self:flex-start;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-bottom-left-radius:4px;}
+.msg.loading{opacity:.6;}
+.msg-dots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--muted);animation:msgDot 1.2s infinite;margin:0 2px;}
+.msg-dots span:nth-child(2){animation-delay:.2s;}
+.msg-dots span:nth-child(3){animation-delay:.4s;}
+@keyframes msgDot{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+
+.chat-input-wrap{padding:12px 18px;border-top:1px solid var(--border);display:flex;gap:10px;background:var(--bg);}
+.chat-input{flex:1;background:var(--surface);border:1.5px solid var(--border);border-radius:12px;color:var(--text);font-family:'Syne',sans-serif;font-size:14px;padding:12px 14px;outline:none;resize:none;max-height:100px;transition:border-color .2s;}
+.chat-input:focus{border-color:#a855f7;}
+.chat-send{width:44px;height:44px;background:linear-gradient(135deg,#a855f7,#6366f1);border:none;border-radius:12px;color:#fff;font-size:18px;cursor:pointer;flex-shrink:0;transition:all .2s;display:flex;align-items:center;justify-content:center;}
+.chat-send:active{transform:scale(.92);}
+
+/* Image upload */
+.img-upload-area{border:2px dashed var(--border);border-radius:14px;padding:28px 20px;text-align:center;cursor:pointer;transition:all .2s;margin-bottom:14px;position:relative;}
+.img-upload-area:hover{border-color:#a855f7;background:rgba(168,85,247,.04);}
+.img-upload-area input{position:absolute;inset:0;opacity:0;cursor:pointer;}
+.img-preview{width:100%;border-radius:10px;max-height:200px;object-fit:contain;margin-bottom:10px;display:none;}
+
+/* Quick prompts */
+.quick-grid{display:flex;flex-wrap:wrap;gap:7px;padding:0 18px 14px;}
+.quick-chip{background:rgba(168,85,247,.08);border:1.5px solid rgba(168,85,247,.2);border-radius:20px;padding:7px 14px;font-size:11px;color:#a855f7;cursor:pointer;transition:all .2s;white-space:nowrap;}
+.quick-chip:active{background:rgba(168,85,247,.2);}
+
+.duel-bg::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 20% 20%,rgba(255,71,87,.06),transparent 50%),radial-gradient(ellipse at 80% 80%,rgba(30,144,255,.06),transparent 50%);pointer-events:none;z-index:0;}
+
+/* LOBBY */
+.duel-hero{text-align:center;padding:36px 20px 24px;background:linear-gradient(180deg,rgba(255,71,87,.08),transparent);}
+.duel-icon{font-size:48px;display:block;margin-bottom:12px;animation:float 3s ease-in-out infinite;}
+.duel-title{font-family:'Orbitron',monospace;font-size:24px;font-weight:900;letter-spacing:2px;background:linear-gradient(135deg,#ff4757,#ffa502,#2ed573,#1e90ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:5px;}
+.duel-sub{color:var(--muted);font-size:12px;letter-spacing:1px;}
+
+.d-label{font-family:'Orbitron',monospace;font-size:10px;letter-spacing:2px;color:var(--muted);margin-bottom:8px;display:block;text-transform:uppercase;}
+.d-input{width:100%;background:var(--surface);border:2px solid var(--border);border-radius:12px;color:var(--text);font-family:'Orbitron',monospace;font-size:18px;padding:13px 16px;outline:none;text-transform:uppercase;letter-spacing:3px;text-align:center;transition:border-color .3s;margin-bottom:12px;}
+.d-input:focus{border-color:var(--p2);}
+
+.color-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px;}
+.color-card{border-radius:12px;padding:14px 8px;text-align:center;border:2px solid transparent;cursor:pointer;transition:all .2s;background:var(--surface);}
+.color-card.selected{border-color:white;transform:scale(1.05);}
+.color-card .cc-icon{font-size:22px;margin-bottom:4px;}
+.color-card .cc-name{font-size:10px;font-weight:700;letter-spacing:.5px;}
+
+.d-btn{border:none;border-radius:12px;cursor:pointer;font-family:'Orbitron',monospace;font-weight:700;font-size:12px;letter-spacing:1px;padding:14px 20px;transition:all .2s;-webkit-tap-highlight-color:transparent;text-transform:uppercase;width:100%;margin-bottom:10px;}
+.d-btn:active{transform:scale(.95);}
+.d-green{background:linear-gradient(135deg,#2ed573,#1a8a40);color:#000;box-shadow:0 4px 20px rgba(46,213,115,.4);}
+.d-red{background:linear-gradient(135deg,#ff4757,#b02030);color:#fff;box-shadow:0 4px 20px rgba(255,71,87,.4);}
+.d-blue{background:linear-gradient(135deg,#1e90ff,#0a4a8a);color:#fff;box-shadow:0 4px 20px rgba(30,144,255,.4);}
+.d-gold{background:linear-gradient(135deg,#ffd700,#aa8800);color:#000;box-shadow:0 4px 20px rgba(255,215,0,.4);}
+
+/* WAITING */
+.room-code-display{font-family:'Orbitron',monospace;font-size:36px;font-weight:900;letter-spacing:6px;color:var(--gold);text-shadow:0 0 20px rgba(255,215,0,.5);margin-bottom:4px;}
+.player-slot{display:flex;align-items:center;gap:12px;background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:10px;animation:slideIn .3s ease;}
+.player-slot.empty{opacity:.4;border-style:dashed;}
+.player-avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;font-family:'Orbitron',monospace;flex-shrink:0;}
+.player-name-txt{font-size:15px;font-weight:700;}
+.player-status-txt{font-size:11px;color:var(--muted);}
+.host-badge{font-size:10px;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(255,215,0,.15);color:var(--gold);}
+
+/* COUNTDOWN */
+.cd-screen{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:200;}
+.cd-screen.active{display:flex;}
+.cd-num{font-family:'Orbitron',monospace;font-size:110px;font-weight:900;color:var(--gold);text-shadow:0 0 40px rgba(255,215,0,.6);animation:pop .4s ease;}
+.cd-txt{font-family:'Orbitron',monospace;font-size:13px;letter-spacing:4px;color:var(--muted);margin-top:12px;}
+
+/* GAME TOP */
+.scoreboard{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px;}
+.sc-item{background:var(--bg2);border-radius:10px;padding:8px 4px;text-align:center;border:1.5px solid var(--border);transition:all .3s;}
+.sc-item.eliminated{opacity:.3;filter:grayscale(1);}
+.sc-avatar{font-size:13px;margin-bottom:2px;}
+.sc-name{font-size:9px;color:var(--muted);overflow:hidden;white-space:nowrap;margin-bottom:2px;}
+.sc-pts{font-family:'Orbitron',monospace;font-size:15px;font-weight:900;}
+.sc-lives{font-size:9px;margin-top:2px;}
+
+.timer-wrap{display:flex;align-items:center;justify-content:center;gap:10px;}
+.timer-arc-wrap{position:relative;width:48px;height:48px;flex-shrink:0;}
+.timer-arc-wrap svg{transform:rotate(-90deg);}
+.arc-bg{fill:none;stroke:var(--border);stroke-width:4;}
+.arc-fill{fill:none;stroke:var(--p2);stroke-width:4;stroke-linecap:round;stroke-dasharray:283;}
+.arc-num{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:'Orbitron',monospace;font-size:14px;font-weight:900;}
+
+/* DUEL QUESTION */
+.duel-qbox{background:var(--surface);border:2px solid var(--border);border-radius:16px;padding:28px 20px;text-align:center;margin-bottom:18px;position:relative;overflow:hidden;}
+.duel-qbox::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(255,215,0,.06),transparent 70%);}
+.duel-q-label{font-size:11px;letter-spacing:2px;color:var(--muted);margin-bottom:10px;font-family:'Orbitron',monospace;}
+.duel-q-text{font-family:'Orbitron',monospace;font-size:32px;font-weight:900;color:var(--gold);text-shadow:0 0 20px rgba(255,215,0,.3);}
+.duel-ans-btn{background:var(--surface);border:2px solid var(--border);border-radius:14px;padding:20px 12px;font-family:'Orbitron',monospace;font-size:20px;font-weight:700;cursor:pointer;text-align:center;color:var(--text);transition:all .2s;-webkit-tap-highlight-color:transparent;}
+.duel-ans-btn:active:not(.disabled){transform:scale(.95);}
+.duel-ans-btn.correct{background:rgba(46,213,115,.2);border-color:#2ed573;color:#2ed573;animation:pop .3s ease;}
+.duel-ans-btn.wrong{background:rgba(255,71,87,.2);border-color:#ff4757;color:#ff4757;animation:shake .3s ease;}
+.duel-ans-btn.disabled{pointer-events:none;opacity:.5;}
+
+/* RESULTS */
+.trophy-big{font-size:64px;display:block;margin:0 auto 10px;animation:float 2s ease-in-out infinite;}
+.podium-item{display:flex;align-items:center;gap:14px;background:var(--surface);border:1.5px solid var(--border);border-radius:14px;padding:16px;margin-bottom:10px;animation:slideIn .4s ease both;}
+.podium-item:nth-child(1){border-color:var(--gold);background:rgba(255,215,0,.06);}
+.rank-num{font-family:'Orbitron',monospace;font-size:28px;font-weight:900;width:40px;text-align:center;flex-shrink:0;}
+.podium-av{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;flex-shrink:0;}
+.podium-score{font-family:'Orbitron',monospace;font-size:22px;font-weight:900;}
+
+/* STREAK */
+.streak-popup{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font-family:'Orbitron',monospace;font-size:20px;font-weight:900;padding:14px 24px;border-radius:14px;background:rgba(0,0,0,.9);border:2px solid var(--gold);color:var(--gold);z-index:300;animation:pop .3s ease;pointer-events:none;display:none;}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);background:var(--surface2);border:1.5px solid var(--border);border-radius:12px;padding:12px 20px;font-size:13px;font-weight:600;z-index:400;transition:transform .3s;white-space:nowrap;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+
+.divider{height:1px;background:var(--border);margin:14px 0;}
+</style>
+</head>
+<body>
+
+<!-- ════════════ MATHSOLVER HOME ════════════ -->
+<div class="screen active" id="screen-home">
+  <div class="home-hero">
+    <div class="home-logo" onclick="secretTap()">🧮</div>
+    <div class="home-title">MathSolver Pro</div>
+    <div class="home-sub">Matematik masalalar markazi</div>
+  </div>
+  <div class="modules-grid">
+    <div class="card c-green" onclick="go('tenglamalar')"><div class="hot-badge">HOT</div><div class="card-icon">x=y</div><div class="card-label">Tenglamalar</div></div>
+    <div class="card c-blue" onclick="go('grafik')"><div class="new-badge">NEW</div><div class="card-icon">📊</div><div class="card-label">Grafik</div></div>
+    <div class="card c-yellow" onclick="go('geometriya')"><div class="card-icon">📐</div><div class="card-label">Geometriya</div></div>
+    <div class="card c-purple" onclick="go('kombinatorika')"><div class="card-icon">🔢</div><div class="card-label">Kombinatorika</div></div>
+    <div class="card c-green" onclick="go('statistika')"><div class="card-icon">📈</div><div class="card-label">Statistika</div></div>
+    <div class="card c-red" onclick="go('birlik')"><div class="card-icon">🔄</div><div class="card-label">Birlik konvertori</div></div>
+    <div class="card c-yellow" onclick="go('foiz')"><div class="card-icon">💯</div><div class="card-label">Foiz hisoblash</div></div>
+    <div class="card c-pink" onclick="go('oyun')"><div class="new-badge">FUN</div><div class="card-icon">⏱️</div><div class="card-label">Matematik test</div></div>
+    <div class="card c-blue" onclick="go('soddalashtirish')"><div class="card-icon">±</div><div class="card-label">Soddalashtirish</div></div>
+    <div class="card c-purple" onclick="go('kalkulyator')"><div class="card-icon">🧮</div><div class="card-label">Kalkulyator</div></div>
+    <div class="card c-gold" onclick="goDuel()" style="grid-column:span 2;"><div class="duel-badge">4 KISHI</div><div class="card-icon" style="font-size:32px;">⚔️</div><div class="card-label" style="font-size:14px;color:var(--gold);">Matematik Duel — Ko'p o'yinchi</div></div>
+    <div class="card" onclick="go('ai')" style="grid-column:span 2;background:linear-gradient(135deg,rgba(168,85,247,.12),rgba(99,102,241,.12));border-color:rgba(168,85,247,.3);"><div class="hot-badge" style="background:linear-gradient(135deg,#a855f7,#6366f1);">AI</div><div class="card-icon" style="font-size:32px;color:#a855f7;">🤖</div><div class="card-label" style="font-size:14px;color:#a855f7;">AI Yordamchi — Masala yech, tushuntir, rasm o'qi</div></div>
+  </div>
+  <button class="btn-main" onclick="go('kalkulyator')">▶  HISOBLASHNI BOSHLASH</button>
+</div>
+
+<!-- ════════════ KALKULYATOR ════════════ -->
+<div class="screen" id="screen-kalkulyator">
+  <div class="navbar"><div class="back-btn" onclick="goHome()">←</div><div class="nav-title">🧮 Kalkulyator</div></div>
+  <div class="inner-content">
+    <div class="calc-display"><div class="calc-expr" id="calc-expr"></div><div class="calc-val" id="calc-val">0</div></div>
+    <div class="calc-grid">
+      <div class="calc-btn clear" onclick="calcClear()">C</div>
+      <div class="calc-btn op" onclick="cOp('(')">(</div>
+      <div class="calc-btn op" onclick="cOp(')')">)</div>
+      <div class="calc-btn op" onclick="cOp('/')">÷</div>
+      <div class="calc-btn" onclick="cN('7')">7</div><div class="calc-btn" onclick="cN('8')">8</div><div class="calc-btn" onclick="cN('9')">9</div>
+      <div class="calc-btn op" onclick="cOp('*')">×</div>
+      <div class="calc-btn" onclick="cN('4')">4</div><div class="calc-btn" onclick="cN('5')">5</div><div class="calc-btn" onclick="cN('6')">6</div>
+      <div class="calc-btn op" onclick="cOp('-')">−</div>
+      <div class="calc-btn" onclick="cN('1')">1</div><div class="calc-btn" onclick="cN('2')">2</div><div class="calc-btn" onclick="cN('3')">3</div>
+      <div class="calc-btn op" onclick="cOp('+')">+</div>
+      <div class="calc-btn op" onclick="cOp('**')" style="font-size:13px">xⁿ</div>
+      <div class="calc-btn" onclick="cN('0')" style="grid-column:span 2">0</div>
+      <div class="calc-btn" onclick="cDot()">.</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+      <div class="calc-btn op" onclick="cBack()">⌫</div>
+      <div class="calc-btn eq" onclick="cEq()">=</div>
+    </div>
+    <div style="margin-top:10px;"><div class="chip-grid">
+      <div class="chip" onclick="cOp('Math.sqrt(')">√x</div>
+      <div class="chip" onclick="cOp('Math.sin(')">sin</div>
+      <div class="chip" onclick="cOp('Math.cos(')">cos</div>
+      <div class="chip" onclick="cOp('Math.tan(')">tan</div>
+      <div class="chip" onclick="cOp('Math.log(')">ln</div>
+      <div class="chip" onclick="cN(String(Math.PI.toFixed(7)))">π</div>
+      <div class="chip" onclick="cN(String(Math.E.toFixed(7)))">e</div>
+    </div></div>
+  </div>
+</div>
+
+<!-- ════════════ TENGLAMALAR ════════════ -->
+<div class="screen" id="screen-tenglamalar">
+  <div class="navbar"><div class="back-btn" onclick="goHome()">←</div><div class="nav-title">x=y Tenglamalar</div></div>
+  <div class="inner-content">
+    <label>ax² + bx + c = 0</label>
+    <div class="row3"><input id="q-a" type="number" placeholder="a"/><input id="q-b" type="number" placeholder="b"/><input id="q-c" type="number" placeholder="c"/></div>
+    <div class="chip-grid">
+      <div class="chip" onclick="fillQ(1,-5,6)">x²-5x+6</div><div class="chip" onclick="fillQ(1,0,-9)">x²-9</div>
+      <div class="chip" onclick="fillQ(2,-3,1)">2x²-3x+1</div><div class="chip" onclick="fillQ(1,2,5)">x²+2x+5</div>
+    </div>
+    <div class="result-box" id="teng-res"></div>
+    <button class="btn-calc" onclick="solveTeng()">Yechish</button>
+  </div>
+</div>
+
+<!-- ════════════ GRAFIK ════════════ -->
+<div class="screen" id="screen-grafik">
+  <div class="navbar"><div class="back-btn" onclick="goHome()">←</div><div class="nav-title">📊 Grafik</div></div>
+  <div class="inner-content">
+    <label>f(x) funksiyasi:</label>
+    <input id="graf-fn" type="text" placeholder="masalan: x*x - 2*x + 1"/>
+    <div class="chip-grid">
+      <div class="chip" onclick="setGraf('x*x')">x²</div><div class="chip" onclick="setGraf('x*x*x')">x³</div>
+      <div class="chip" onclick="setGraf('Math.sin(x)')">sin(x)</div><div class="chip" onclick="setGraf('Math.cos(x)')">cos(x)</div>
+      <div class="chip" onclick="setGraf('Math.sqrt(Math.abs(x))')">√|x|</div><div class="chip" onclick="setGraf('1/x')">1/x</div>
+      <div class="chip" onclick="setGraf('Math.abs(x)')">|x|</div><div class="chip" onclick="setGraf('Math.exp(x/3)')">eˣ</div>
+    </div>
+    <div class="row2" style="margin-bottom:12px;">
+      <div><label>x min</label><input id="graf-xmin" type="number" value="-10" style="margin-bottom:0"/></div>
+      <div><label>x max</label><input id="graf-xmax" type="number" value="10" style="margin-bottom:0"/></div>
+    </div>
+    <button class="btn-calc" onclick="drawGraf()" style="margin-bottom:14px;">Grafik chizish</button>
+    <div class="chart-wrap"><canvas id="myChart"></canvas></div>
+  </div>
+</div>
+
+<!-- ════════════ GEOMETRIYA ════════════ -->
+<div class="screen" id="screen-geometriya">
+  <div class="navbar"><div class="back-btn" onclick="goHome()">←</div><div class="nav-title">📐 Geometriya</div></div>
+  <div class="inner-content">
+    <div class="tabs">
+      <div class="tab active" onclick="geoTab(this,'doira')">Doira</div>
+      <div class="tab" onclick="geoTab(this,'tort')">To'rtburchak</div>
+      <div class="tab" onclick="geoTab(this,'uch')">Uchburchak</div>
+      <div class="tab" onclick="geoTab(this,'shar')">Shar</div>
+      <div class="tab" onclick="geoTab(this,'silindr')">Silindr</div>
+      <div class="tab" onclick="geoTab(this,'konus')">Konus</div>
+    </div>
+    <div id="geo-content"></div>
+    <div class="result-box" id="geo-res"></div>
+    <button class="btn-calc" onclick="solveGeo()">Hisoblash</button>
+  </div>
+</div>
+
+<!-- ════════════ KOMBINATORIKA ════════════ -->
+<div class="screen" id="screen-kombinatorika">
+  <div class="navbar"><div class="back-btn" onclick="goHome()">←</div><div class="nav-title">🔢 Kombinatorika</div></div>
+  <div class="inner-content">
+    <div class="tabs">
+      <div class="tab active" onclick="kombTab(this,'c')">C(n,k)</div>
+      <div class="tab" onclick="kombTab(this,'p')">P(n)</div>
+      <div class="tab" onclick="kombTab(this,'a')">A(n,k)</div>
+    </div>
+    <div id="komb-content"></div>
+    <div class="result-box" id="komb-res"></div>
+    <button class="btn-calc" onclick="solveKomb()">Hisoblash</button>
+  </div>
+</div>
+
+<!-- ════════════ STATISTIKA ════════════ -->
+<div class="screen" id="screen-statistika">
+  <div class="navbar"><div class="back-btn" onclick="goHome()">←</div><div class="nav-title">📈 Statistika</div></div>
+  <div class="inner-content">
+    <label>Sonlarni vergul bilan kiriting:</label>
+    <input id="stat-input" type="text" placeholder="masalan: 4, 8, 15, 16, 23, 42"/>
+    <div class="chip-grid">
+      <div class="chip" onclick="document.getElementById('stat-input').value='2,4,4,4,5,5,7,9'">Namuna 1</div>
+      <div class="chip" onclick="document.getElementById('stat-input').value='10,20,30,40,50'">Namuna 2</div>
+      <div class="chip" onclick="document.getElementById('stat-input').value='1,2,3,4,5,6,7,8,9,10'">1..10</div>
+    </div>
+    <div class="stat-cards" id="stat-cards" style="display:none">
+      <div class="stat-card"><div class="stat-val" id="s-mean">—</div><div class="stat-lab">O'rtacha</div></div>
+      <div class="stat-card"><div class="stat-val" id="s-med">—</div><div class="stat-lab">Mediana</div></div>
+      <div class="stat-card"><div class="stat-val" id="s-disp">—</div><div class="stat-lab">Dispersiya</div></div>
+      <div class="stat-card"><div class="stat-val" id="s-std">—</div><div class="stat-lab">Std. og'ish</div></div>
+      <div class="stat-card"><div class="stat-val" id="s-min">—</div><div class="stat-lab">Min</div></div>
+      <div class="stat-card"><div class="stat-val" id="s-max">—</div><div class="stat-lab">Max</div></div>
+    </div>
+    <button class="btn-calc" onclick="solveStat()">Hisoblash</button>
+  </div>
+</div>
+
+<!-- ════════════ BIRLIK ════════════ -->
+<div class="screen" id="screen-birlik">
+  <div class="navbar"><div class="back-btn" onclick="goHome()">←</div><div class="nav-title">🔄 Birlik konvertori</div></div>
+  <div class="inner-content">
+    <label>Kategoriya:</label>
+    <select id="conv-cat" onchange="updateConvUnits()">
+      <option value="uzunlik">📏 Uzunlik</option><option value="massa">⚖️ Massa</option>
+      <option value="harorat">🌡️ Harorat</option><option value="maydon">📐 Maydon</option>
+      <option value="tezlik">🚀 Tezlik</option><option value="vaqt">⏱️ Vaqt</option>
+    </select>
+    <label>Qiymat:</label>
+    <input id="conv-val" type="number" placeholder="Sonni kiriting" oninput="solveConv()"/>
+    <div class="row2">
+      <div><label>Dan:</label><select id="conv-from" onchange="solveConv()"></select></div>
+      <div><label>Ga:</label><select id="conv-to" onchange="solveConv()"></select></div>
+    </div>
+    <div class="result-box" id="conv-res"></div>
+  </div>
+</div>
+
+<!-- ════════════ FOIZ ════════════ -->
+<div class="screen" id="screen-foiz">
+  <div class="navbar"><div class="back-btn" onclick="goHome()">←</div><div class="nav-title">💯 Foiz hisoblash</div></div>
+  <div class="inner-content">
+    <div class="tabs">
+      <div class="tab active" onclick="foizTab(this,'asosiy')">Asosiy</div>
+      <div class="tab" onclick="foizTab(this,'farq')">O'sish/kamayish</div>
+      <div class="tab" onclick="foizTab(this,'topish')">% topish</div>
+    </div>
+    <div id="foiz-content"></div>
+    <div class="result-box" id="foiz-res"></div>
+    <button class="btn-calc" onclick="solveFoiz()">Hisoblash</button>
+  </div>
+</div>
+
+<!-- ════════════ SODDALASHTIRISH ════════════ -->
+<div class="screen" id="screen-soddalashtirish">
+  <div class="navbar"><div class="back-btn" onclick="goHome()">←</div><div class="nav-title">± Soddalashtirish</div></div>
+  <div class="inner-content">
+    <label>Matematik ifodani kiriting:</label>
+    <input id="sodd-input" type="text" placeholder="masalan: 2**8 + Math.sqrt(144)"/>
+    <div class="chip-grid">
+      <div class="chip" onclick="si('2**10')">2¹⁰</div>
+      <div class="chip" onclick="si('Math.sqrt(256)')">√256</div>
+      <div class="chip" onclick="si('(100-32)*5/9')">(100-32)×5/9</div>
+      <div class="chip" onclick="si('Math.sin(Math.PI/2)')">sin(π/2)</div>
+      <div class="chip" onclick="si('Math.log(Math.E)')">ln(e)</div>
+      <div class="chip" onclick="si('Math.PI*5**2')">π·5²</div>
+    </div>
+    <div class="result-box" id="sodd-res"></div>
+    <button class="btn-calc" onclick="calcSodd()">Hisoblash</button>
+  </div>
+</div>
+
+<!-- ════════════ SOLO O'YIN ════════════ -->
+<div class="screen" id="screen-oyun">
+  <div class="navbar"><div class="back-btn" onclick="gameStop()">←</div><div class="nav-title">⏱️ Matematik Test</div></div>
+  <div class="inner-content">
+    <div class="game-score">
+      <div class="score-item"><div class="score-val" id="g-score">0</div><div class="score-lab">BALL</div></div>
+      <div class="score-item"><div class="score-val" id="g-q">1/10</div><div class="score-lab">SAVOL</div></div>
+      <div class="score-item"><div class="score-val" id="g-streak" style="color:var(--yellow)">0🔥</div><div class="score-lab">KETMA-KET</div></div>
+    </div>
+    <div class="timer-bar"><div class="timer-fill" id="timer-fill" style="width:100%"></div></div>
+    <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:10%"></div></div>
+    <div class="game-question" id="game-q">Tayyor bo'ling...</div>
+    <div class="answers-grid" id="answers"></div>
+    <button class="btn-sec" onclick="startSoloGame()" id="game-restart" style="display:none">🔄 Qayta o'ynash</button>
+  </div>
+</div>
+
+<!-- ════════════ AI YORDAMCHI ════════════ -->
+<div class="screen" id="screen-ai">
+  <div class="navbar"><div class="back-btn" onclick="goHome()">←</div><div class="nav-title">🤖 AI Yordamchi</div><div id="ai-counter" style="font-size:11px;color:#a855f7;font-weight:700;margin-left:auto;">20 ta savol qoldi</div></div>
+
+  <!-- AI Tabs -->
+  <div class="ai-tabs">
+    <div class="ai-tab active" onclick="aiTab(this,'chat')" id="at-chat">💬 Chatbot</div>
+    <div class="ai-tab" onclick="aiTab(this,'masala')" id="at-masala">🤖 Masala yech</div>
+    <div class="ai-tab" onclick="aiTab(this,'rasm')" id="at-rasm">📸 Rasmdan o'qi</div>
+    <div class="ai-tab" onclick="aiTab(this,'mavzu')" id="at-mavzu">🧠 Mavzu tushuntir</div>
+  </div>
+
+  <!-- CHAT -->
+  <div id="ai-chat" class="ai-panel" style="display:flex;flex-direction:column;flex:1;">
+    <div class="quick-grid">
+      <div class="quick-chip" onclick="quickSend('2x+5=11 ni yech')">2x+5=11</div>
+      <div class="quick-chip" onclick="quickSend('sin(30°) nima?')">sin(30°)</div>
+      <div class="quick-chip" onclick="quickSend('Pifagor teoremasi nima?')">Pifagor</div>
+      <div class="quick-chip" onclick="quickSend('Integral nima?')">Integral</div>
+      <div class="quick-chip" onclick="quickSend('Kvadrat tenglama formulasi?')">Kvadrat t.</div>
+      <div class="quick-chip" onclick="quickSend('Logorифm qoidalari?')">Logarifm</div>
+    </div>
+    <div class="chat-messages" id="chat-messages">
+      <div class="msg ai">👋 Salom! Men matematik AI yordamchiman.<br><br>Menga istalgan matematik savol yoki masala bering — yechib, tushuntirib beraman! 🧮</div>
+    </div>
+    <div class="chat-input-wrap">
+      <textarea class="chat-input" id="chat-input" placeholder="Savol yoki masala yozing..." rows="1" onkeydown="chatKeydown(event)" oninput="autoResize(this)"></textarea>
+      <button class="chat-send" onclick="sendChat()">➤</button>
+    </div>
+  </div>
+
+  <!-- MASALA YECH -->
+  <div id="ai-masala" class="ai-panel" style="display:none;padding:0 18px;flex:1;">
+    <label>Masalani kiriting:</label>
+    <textarea class="chat-input" id="masala-input" placeholder="Masalan: Uchburchakning tomonlari 3, 4, 5. Yuzini toping." rows="4" style="width:100%;margin-bottom:12px;max-height:none;"></textarea>
+    <div class="quick-grid" style="padding:0;margin-bottom:14px;">
+      <div class="quick-chip" onclick="document.getElementById('masala-input').value='x²-5x+6=0 ni yech'">x²-5x+6=0</div>
+      <div class="quick-chip" onclick="document.getElementById('masala-input').value='2x+3y=12, x-y=1 sistemani yech'">Sistema</div>
+      <div class="quick-chip" onclick="document.getElementById('masala-input').value='∫x²dx ni hisobla'">∫x²dx</div>
+      <div class="quick-chip" onclick="document.getElementById('masala-input').value='log₂(8) nima?'">log₂(8)</div>
+    </div>
+    <div class="result-box" id="masala-res" style="color:var(--text);max-height:300px;overflow-y:auto;white-space:pre-wrap;"></div>
+    <button class="btn-calc" style="background:linear-gradient(135deg,#a855f7,#6366f1);box-shadow:0 4px 18px rgba(168,85,247,.3);" onclick="solveMasala()">🤖 AI bilan yech</button>
+  </div>
+
+  <!-- RASMDAN O'QI -->
+  <div id="ai-rasm" class="ai-panel" style="display:none;padding:0 18px;flex:1;">
+    <label>Masala rasmi yoki fotosuratini yuklang:</label>
+    <div class="img-upload-area" onclick="document.getElementById('img-input').click()">
+      <input type="file" id="img-input" accept="image/*" onchange="previewImg(this)"/>
+      <img id="img-preview" class="img-preview"/>
+      <div id="img-placeholder">
+        <div style="font-size:36px;margin-bottom:8px;">📷</div>
+        <div style="font-size:13px;color:var(--muted);">Rasm yuklash uchun bosing</div>
+        <div style="font-size:11px;color:var(--muted2);margin-top:4px;">JPG, PNG, WEBP</div>
+      </div>
+    </div>
+    <div class="result-box" id="rasm-res" style="color:var(--text);max-height:300px;overflow-y:auto;white-space:pre-wrap;"></div>
+    <button class="btn-calc" style="background:linear-gradient(135deg,#a855f7,#6366f1);box-shadow:0 4px 18px rgba(168,85,247,.3);" onclick="solveFromImg()">📸 Rasmdan masalani yech</button>
+  </div>
+
+  <!-- MAVZU TUSHUNTIR -->
+  <div id="ai-mavzu" class="ai-panel" style="display:none;padding:0 18px;flex:1;">
+    <label>Mavzuni tanlang yoki kiriting:</label>
+    <div class="quick-grid" style="padding:0;margin-bottom:14px;">
+      <div class="quick-chip" onclick="setMavzu('Kvadrat tenglama')">Kvadrat tenglama</div>
+      <div class="quick-chip" onclick="setMavzu('Trigonometriya')">Trigonometriya</div>
+      <div class="quick-chip" onclick="setMavzu('Logorифmlar')">Logarifmlar</div>
+      <div class="quick-chip" onclick="setMavzu('Integral')">Integral</div>
+      <div class="quick-chip" onclick="setMavzu('Hosila')">Hosila</div>
+      <div class="quick-chip" onclick="setMavzu('Kombinatorika')">Kombinatorika</div>
+      <div class="quick-chip" onclick="setMavzu('Vektorlar')">Vektorlar</div>
+      <div class="quick-chip" onclick="setMavzu('Limit')">Limit</div>
+    </div>
+    <label>Yoki o'zingiz yozing:</label>
+    <input id="mavzu-input" type="text" placeholder="Mavzu nomi..." style="margin-bottom:12px;"/>
+    <label>Darajani tanlang:</label>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px;">
+      <div class="ai-tab active" onclick="selectDareja(this,'boshlangich')" id="d-bosh">🟢 Boshlang'ich</div>
+      <div class="ai-tab" onclick="selectDareja(this,'orta')" id="d-orta">🟡 O'rta</div>
+      <div class="ai-tab" onclick="selectDareja(this,'murakkab')" id="d-mur">🔴 Murakkab</div>
+    </div>
+    <div class="result-box" id="mavzu-res" style="color:var(--text);max-height:360px;overflow-y:auto;white-space:pre-wrap;"></div>
+    <button class="btn-calc" style="background:linear-gradient(135deg,#a855f7,#6366f1);box-shadow:0 4px 18px rgba(168,85,247,.3);" onclick="explainMavzu()">🧠 Tushuntir</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     DUEL SCREENS
+══════════════════════════════════════ -->
+
+<!-- DUEL LOBBY -->
+<div class="duel-screen" id="d-lobby">
+  <div class="duel-hero">
+    <span class="duel-icon">⚔️</span>
+    <div class="duel-title">MATEMATIK DUEL</div>
+    <div class="duel-sub">4 KISHILIK RAQOBAT</div>
+  </div>
+  <div style="padding:0 18px 24px;">
+    <span class="d-label">Ismingiz:</span>
+    <input class="d-input" id="d-name" placeholder="ISMINGIZ" style="letter-spacing:1px;font-size:16px;"/>
+    <span class="d-label">Rangni tanlang:</span>
+    <div class="color-grid">
+      <div class="color-card selected" onclick="selectColor(0)" style="border-color:var(--p1)"><div class="cc-icon">🔴</div><div class="cc-name" style="color:var(--p1)">QIZIL</div></div>
+      <div class="color-card" onclick="selectColor(1)"><div class="cc-icon">🟢</div><div class="cc-name" style="color:var(--p2)">YASHIL</div></div>
+      <div class="color-card" onclick="selectColor(2)"><div class="cc-icon">🟡</div><div class="cc-name" style="color:var(--p3)">SARIQ</div></div>
+      <div class="color-card" onclick="selectColor(3)"><div class="cc-icon">🔵</div><div class="cc-name" style="color:var(--p4)">KO'K</div></div>
+    </div>
+    <div class="divider"></div>
+    <span class="d-label">Xona yaratish yoki qo'shilish:</span>
+    <button class="d-btn d-green" onclick="createRoom()">✚ YANGI XONA YARATISH</button>
+    <input class="d-input" id="join-code" placeholder="KODNI KIRITING" maxlength="4" style="font-size:22px;"/>
+    <button class="d-btn d-blue" onclick="joinRoom()">→ XONAGA KIRISH</button>
+    <button class="d-btn d-red" onclick="goHome()" style="margin-top:4px;">← ORQAGA</button>
+  </div>
+</div>
+
+<!-- DUEL WAITING -->
+<div class="duel-screen" id="d-waiting">
+  <div style="padding:24px 18px 14px;text-align:center;border-bottom:1px solid var(--border);">
+    <div style="font-size:11px;color:var(--muted);letter-spacing:2px;margin-bottom:6px;">XONA KODI</div>
+    <div class="room-code-display" id="d-code">----</div>
+    <div style="font-size:12px;color:var(--muted);">Do'stlaringizga shu kodni yuboring!</div>
+  </div>
+  <div style="padding:16px 18px;flex:1;" id="d-players-list"></div>
+  <div style="padding:16px 18px 32px;">
+    <div style="text-align:center;font-size:12px;color:var(--muted);margin-bottom:12px;" id="d-start-hint">Kamida 2 o'yinchi kerak...</div>
+    <button class="d-btn d-gold" id="d-start-btn" onclick="hostStartGame()" style="display:none;">⚔️ O'YINNI BOSHLASH</button>
+    <button class="d-btn d-red" onclick="leaveRoom()">← CHIQISH</button>
+  </div>
+</div>
+
+<!-- DUEL COUNTDOWN -->
+<div class="cd-screen" id="d-countdown">
+  <div class="cd-num" id="cd-num">3</div>
+  <div class="cd-txt">TAYYOR BO'LING!</div>
+</div>
+
+<!-- DUEL GAME -->
+<div class="duel-screen" id="d-game">
+  <div style="padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--border);">
+    <div class="scoreboard" id="d-scoreboard"></div>
+    <div class="timer-wrap">
+      <div class="timer-arc-wrap">
+        <svg width="48" height="48" viewBox="0 0 48 48">
+          <circle class="arc-bg" cx="24" cy="24" r="20"/>
+          <circle class="arc-fill" id="d-arc" cx="24" cy="24" r="20"/>
+        </svg>
+        <div class="arc-num" id="d-timer-num">15</div>
+      </div>
+      <div style="flex:1;text-align:right;">
+        <div style="font-family:'Orbitron',monospace;font-size:11px;color:var(--muted);" id="d-round-lbl">SAVOL 1/10</div>
+        <div style="font-size:13px;font-weight:700;" id="d-whose-turn">⚡ Tez javob bering!</div>
+      </div>
+    </div>
+  </div>
+  <div style="padding:20px 16px 0;flex:1;display:flex;flex-direction:column;">
+    <div class="duel-qbox">
+      <div class="duel-q-label">SAVOLGA JAVOB BERING</div>
+      <div class="duel-q-text" id="d-q-text">?</div>
+    </div>
+    <div class="answers-grid" id="d-answers"></div>
+  </div>
+</div>
+
+<!-- DUEL RESULTS -->
+<div class="duel-screen" id="d-results" style="padding-bottom:40px;">
+  <div style="text-align:center;padding:36px 20px 20px;background:radial-gradient(ellipse at 50% 0%,rgba(255,215,0,.12),transparent 60%);">
+    <span class="trophy-big">🏆</span>
+    <div style="font-family:'Orbitron',monospace;font-size:22px;font-weight:900;letter-spacing:2px;color:var(--gold);">O'YIN TUGADI!</div>
+    <div style="font-size:13px;color:var(--muted);margin-top:4px;" id="d-winner-txt"></div>
+  </div>
+  <div style="padding:0 18px;" id="d-podium"></div>
+  <div style="padding:0 18px;display:flex;flex-direction:column;gap:10px;margin-top:10px;">
+    <button class="d-btn d-gold" onclick="duelPlayAgain()">🔄 QAYTA O'YNASH</button>
+    <button class="d-btn d-red" onclick="goHome()">← BOSH SAHIFA</button>
+  </div>
+</div>
+
+<div class="streak-popup" id="streak-popup"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ════════════════════════════════
+// SCREEN NAV
+// ════════════════════════════════
+const DUEL_SCREENS = ['d-lobby','d-waiting','d-countdown','d-game','d-results'];
+const MATH_SCREENS = document.querySelectorAll('.screen');
+
+// ── YASHIRIN ADMIN KIRISH (eng avval e'lon qilinadi) ──
+let adminTapCount = 0, adminTapTimer = null;
+let isAdmin = false;
+
+function secretTap(){
+  adminTapCount++;
+  clearTimeout(adminTapTimer);
+  adminTapTimer = setTimeout(()=>adminTapCount=0, 2000);
+  if(adminTapCount >= 5){ adminTapCount=0; openAdminLogin(); }
+}
+function openAdminLogin(){
+  if(localStorage.getItem('ms_admin_session')==='true'){ openAdminPanel(); return; }
+  document.getElementById('admin-overlay').style.display='flex';
+  document.getElementById('admin-pass-input').value='';
+  setTimeout(()=>document.getElementById('admin-pass-input').focus(),100);
+}
+function closeAdminLogin(){ document.getElementById('admin-overlay').style.display='none'; }
+function adminLogin(){
+  const val = document.getElementById('admin-pass-input').value.trim();
+  if(val === 'MATH2025'){
+    localStorage.setItem('ms_admin_session','true');
+    isAdmin = true;
+    closeAdminLogin();
+    openAdminPanel();
+  } else {
+    document.getElementById('admin-pass-input').style.borderColor='#f87171';
+    setTimeout(()=>document.getElementById('admin-pass-input').style.borderColor='',1000);
+    showToast('❌ Parol noto\'g\'ri!');
+  }
+}
+function adminLogout(){
+  localStorage.removeItem('ms_admin_session');
+  isAdmin = false;
+  closeAdminPanel();
+  showToast('✅ Admin paneldan chiqildi');
+}
+function openAdminPanel(){
+  isAdmin = true;
+  document.getElementById('admin-panel').style.display='flex';
+  adminTab('users');
+}
+function closeAdminPanel(){ document.getElementById('admin-panel').style.display='none'; }
+function adminTab(tab){
+  document.querySelectorAll('.adm-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.adm-section').forEach(s=>s.style.display='none');
+  const tabEl = document.getElementById('at-'+tab);
+  if(tabEl) tabEl.classList.add('active');
+  const secEl = document.getElementById('adm-'+tab);
+  if(secEl) secEl.style.display='block';
+  if(tab==='users') renderAdminUsers();
+  if(tab==='codes') renderAdminCodes();
+  if(tab==='modules') renderAdminModules();
+  if(tab==='ai'){
+    const el = document.getElementById('adm-my-used');
+    if(el) el.textContent = (parseInt(localStorage.getItem('mathsolver_ai_count')||'0')) + ' ta';
+    const el2 = document.getElementById('adm-codes-total');
+    if(el2) el2.textContent = getCodes().length + ' ta';
+  }
+}
+
+function showToast(msg){
+  const el=document.getElementById('toast');
+  if(!el) return;
+  el.textContent=msg; el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2500);
+}
+
+function go(id){
+  if(id==='ai'){
+    document.querySelectorAll('.screen,.duel-screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById('screen-ai').classList.add('active');
+    window.scrollTo(0,0);
+    updateAiCounter();
+    return;
+  }
+  document.querySelectorAll('.screen,.duel-screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  window.scrollTo(0,0);
+  if(id==='oyun') startSoloGame();
+  if(id==='geometriya') geoTab(document.querySelector('#screen-geometriya .tab'),'doira');
+  if(id==='birlik') updateConvUnits();
+  if(id==='foiz') foizTab(document.querySelector('#screen-foiz .tab'),'asosiy');
+  if(id==='kombinatorika') kombTab(document.querySelector('#screen-kombinatorika .tab'),'c');
+}
+function goHome(){
+  clearInterval(tInt); clearInterval(pollInterval); clearInterval(timerInterval);
+  document.querySelectorAll('.screen,.duel-screen,.cd-screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-home').classList.add('active');
+  window.scrollTo(0,0);
+}
+function goDuel(){
+  document.querySelectorAll('.screen,.duel-screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('d-lobby').classList.add('active');
+  window.scrollTo(0,0);
+}
+function showDuel(id){
+  document.querySelectorAll('.screen,.duel-screen,.cd-screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function showRes(id,html,err){
+  const el=document.getElementById(id);
+  el.innerHTML=html; el.className='result-box show'+(err?' err':'');
+}
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2500);
+}
+
+// ════════════ MATHSOLVER LOGIC ════════════
+let ce='',ch='';
+function cN(n){ce+=n;updCalc();}
+function cOp(o){ce+=o;updCalc();}
+function cDot(){if(!ce.endsWith('.'))ce+='.';updCalc();}
+function calcClear(){ce='';ch='';updCalc();}
+function cBack(){ce=ce.slice(0,-1);updCalc();}
+function updCalc(){document.getElementById('calc-expr').textContent=ch;document.getElementById('calc-val').textContent=ce||'0';}
+function cEq(){if(!ce)return;try{const r=Function('"use strict";return('+ce+')')();ch=ce+' =';ce=String(Math.round(r*1e10)/1e10);updCalc();}catch{document.getElementById('calc-val').textContent='Xato!';}}
+
+function fillQ(a,b,c){document.getElementById('q-a').value=a;document.getElementById('q-b').value=b;document.getElementById('q-c').value=c;}
+function solveTeng(){
+  const a=+document.getElementById('q-a').value,b=+document.getElementById('q-b').value,c=+document.getElementById('q-c').value;
+  if([a,b,c].some(isNaN)){showRes('teng-res','❌ Barcha maydonlarni to\'ldiring!',1);return;}
+  if(a===0){showRes('teng-res','❌ a ≠ 0 bo\'lishi kerak!',1);return;}
+  const D=b*b-4*a*c;
+  let html=`<b>${a}x² ${b>=0?'+':''}${b}x ${c>=0?'+':''}${c} = 0</b><br>D = ${D.toFixed(2)}<br><br>`;
+  if(D>0){const x1=((-b+Math.sqrt(D))/(2*a)).toFixed(4),x2=((-b-Math.sqrt(D))/(2*a)).toFixed(4);html+=`✅ x₁ = <b>${x1}</b><br>✅ x₂ = <b>${x2}</b>`;}
+  else if(D===0){html+=`✅ x = <b>${(-b/(2*a)).toFixed(4)}</b>`;}
+  else html+=`❌ Haqiqiy yechim yo'q`;
+  showRes('teng-res',html,D<0);
+}
+
+let gChart=null;
+function setGraf(v){document.getElementById('graf-fn').value=v;}
+function drawGraf(){
+  const fn=document.getElementById('graf-fn').value.trim();if(!fn)return;
+  const xmin=+document.getElementById('graf-xmin').value||-10,xmax=+document.getElementById('graf-xmax').value||10;
+  const step=(xmax-xmin)/200,xs=[],ys=[];
+  for(let x=xmin;x<=xmax;x+=step){try{const y=Function('"use strict";var x='+x+';return('+fn+')')();xs.push(+x.toFixed(3));ys.push(isFinite(y)&&Math.abs(y)<1e6?+y.toFixed(4):null);}catch{xs.push(+x.toFixed(3));ys.push(null);}}
+  if(gChart)gChart.destroy();
+  gChart=new Chart(document.getElementById('myChart').getContext('2d'),{type:'line',data:{labels:xs,datasets:[{label:'f(x)',data:ys,borderColor:'#4ade80',borderWidth:2,pointRadius:0,tension:0.1,fill:false,spanGaps:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#555',font:{size:11}}}},scales:{x:{ticks:{color:'#444',maxTicksLimit:7,font:{size:10}},grid:{color:'#1e1e1e'}},y:{ticks:{color:'#444',font:{size:10}},grid:{color:'#1e1e1e'}}}}});
+}
+
+let geoShape='doira';
+const geoForms={doira:'<label>Radius (r):</label><input id="g1" type="number" placeholder="r"/>',tort:'<label>a va b tomonlari:</label><div class="row2"><input id="g1" type="number" placeholder="a"/><input id="g2" type="number" placeholder="b"/></div>',uch:'<label>Asos va balandlik:</label><div class="row2"><input id="g1" type="number" placeholder="asos"/><input id="g2" type="number" placeholder="balandlik"/></div>',shar:'<label>Radius (r):</label><input id="g1" type="number" placeholder="r"/>',silindr:'<label>r va h:</label><div class="row2"><input id="g1" type="number" placeholder="r"/><input id="g2" type="number" placeholder="h"/></div>',konus:'<label>r va h:</label><div class="row2"><input id="g1" type="number" placeholder="r"/><input id="g2" type="number" placeholder="h"/></div>'};
+function geoTab(el,shape){geoShape=shape;document.querySelectorAll('#screen-geometriya .tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');document.getElementById('geo-content').innerHTML=geoForms[shape];document.getElementById('geo-res').className='result-box';}
+function solveGeo(){
+  const g1=+document.getElementById('g1')?.value||0,g2=+document.getElementById('g2')?.value||0;
+  const pi=Math.PI;let html='';
+  if(geoShape==='doira'){if(!g1){showRes('geo-res','❌ Radius kiriting!',1);return;}html=`Yuza = πr² = <b>${(pi*g1*g1).toFixed(4)}</b><br>Perimetr = 2πr = <b>${(2*pi*g1).toFixed(4)}</b>`;}
+  else if(geoShape==='tort'){if(!g1||!g2){showRes('geo-res','❌ a va b kiriting!',1);return;}html=`Yuza = <b>${(g1*g2).toFixed(4)}</b><br>Perimetr = <b>${(2*(g1+g2)).toFixed(4)}</b><br>Diagonal = <b>${Math.sqrt(g1*g1+g2*g2).toFixed(4)}</b>`;}
+  else if(geoShape==='uch'){if(!g1||!g2){showRes('geo-res','❌ Kiriting!',1);return;}html=`Yuza = a·h/2 = <b>${(g1*g2/2).toFixed(4)}</b>`;}
+  else if(geoShape==='shar'){if(!g1){showRes('geo-res','❌ Radius kiriting!',1);return;}html=`Hajm = 4/3·πr³ = <b>${(4/3*pi*g1**3).toFixed(4)}</b><br>Yuza = 4πr² = <b>${(4*pi*g1*g1).toFixed(4)}</b>`;}
+  else if(geoShape==='silindr'){if(!g1||!g2){showRes('geo-res','❌ Kiriting!',1);return;}html=`Hajm = πr²h = <b>${(pi*g1*g1*g2).toFixed(4)}</b><br>Yon yuza = 2πrh = <b>${(2*pi*g1*g2).toFixed(4)}</b>`;}
+  else if(geoShape==='konus'){if(!g1||!g2){showRes('geo-res','❌ Kiriting!',1);return;}const l=Math.sqrt(g1*g1+g2*g2);html=`Hajm = πr²h/3 = <b>${(pi*g1*g1*g2/3).toFixed(4)}</b><br>Yon yuza = πrl = <b>${(pi*g1*l).toFixed(4)}</b>`;}
+  showRes('geo-res',html);
+}
+
+let kombType='c';
+function fact(n){if(n<=1)return 1;let r=1;for(let i=2;i<=n;i++)r*=i;return r;}
+function kombTab(el,t){kombType=t;document.querySelectorAll('#screen-kombinatorika .tab').forEach(x=>x.classList.remove('active'));el.classList.add('active');document.getElementById('komb-content').innerHTML=t==='p'?'<label>n:</label><input id="k-n" type="number" placeholder="n" min="0"/>':'<label>n va k:</label><div class="row2"><input id="k-n" type="number" placeholder="n" min="0"/><input id="k-k" type="number" placeholder="k" min="0"/></div>';document.getElementById('komb-res').className='result-box';}
+function solveKomb(){
+  const n=+document.getElementById('k-n').value,k=+document.getElementById('k-k')?.value||0;
+  if(n<0||n>20){showRes('komb-res','❌ 0 ≤ n ≤ 20!',1);return;}
+  if(kombType==='p')showRes('komb-res',`P(${n}) = <b style="font-size:20px">${fact(n)}</b>`);
+  else if(kombType==='c'){if(k>n){showRes('komb-res','❌ k ≤ n bo\'lsin!',1);return;}showRes('komb-res',`C(${n},${k}) = <b style="font-size:20px">${fact(n)/(fact(k)*fact(n-k))}</b>`);}
+  else{if(k>n){showRes('komb-res','❌ k ≤ n bo\'lsin!',1);return;}showRes('komb-res',`A(${n},${k}) = <b style="font-size:20px">${fact(n)/fact(n-k)}</b>`);}
+}
+
+function solveStat(){
+  const nums=document.getElementById('stat-input').value.split(/[,;\s]+/).map(Number).filter(n=>!isNaN(n));
+  if(nums.length<2)return;
+  const n=nums.length,mean=nums.reduce((a,b)=>a+b,0)/n;
+  const sorted=[...nums].sort((a,b)=>a-b);
+  const med=n%2===0?(sorted[n/2-1]+sorted[n/2])/2:sorted[Math.floor(n/2)];
+  const disp=nums.reduce((a,b)=>a+(b-mean)**2,0)/n;
+  document.getElementById('s-mean').textContent=mean.toFixed(3);document.getElementById('s-med').textContent=med.toFixed(3);
+  document.getElementById('s-disp').textContent=disp.toFixed(3);document.getElementById('s-std').textContent=Math.sqrt(disp).toFixed(3);
+  document.getElementById('s-min').textContent=sorted[0];document.getElementById('s-max').textContent=sorted[n-1];
+  document.getElementById('stat-cards').style.display='grid';
+}
+
+const convD={uzunlik:{u:['km','m','cm','mm','dyuym','fut'],b:{km:1000,m:1,cm:.01,mm:.001,dyuym:.0254,fut:.3048}},massa:{u:['tonna','kg','g','mg','funt'],b:{tonna:1000,kg:1,g:.001,mg:1e-6,funt:.453592}},harorat:{u:['Celsius','Fahrenheit','Kelvin'],b:{}},maydon:{u:['km²','m²','cm²','mm²','ga'],b:{'km²':1e6,'m²':1,'cm²':.0001,'mm²':1e-6,ga:4046.86}},tezlik:{u:['m/s','km/soat','mil/soat'],b:{'m/s':1,'km/soat':1/3.6,'mil/soat':0.44704}},vaqt:{u:['yil','oy','kun','soat','daqiqa','soniya'],b:{yil:31536000,oy:2592000,kun:86400,soat:3600,daqiqa:60,soniya:1}}};
+function updateConvUnits(){const cat=document.getElementById('conv-cat').value,d=convD[cat];['conv-from','conv-to'].forEach((id,i)=>{document.getElementById(id).innerHTML=d.u.map((u,j)=>`<option ${j===i?'selected':''}>${u}</option>`).join('');});solveConv();}
+function solveConv(){const cat=document.getElementById('conv-cat').value,val=+document.getElementById('conv-val').value,from=document.getElementById('conv-from').value,to=document.getElementById('conv-to').value;if(!val&&val!==0)return;let r;if(cat==='harorat'){let c=from==='Celsius'?val:from==='Fahrenheit'?(val-32)*5/9:val-273.15;r=to==='Celsius'?c:to==='Fahrenheit'?c*9/5+32:c+273.15;}else r=val*convD[cat].b[from]/convD[cat].b[to];showRes('conv-res',`<b>${val} ${from}</b> = <span style="color:var(--green);font-size:22px;font-weight:800">${+r.toFixed(6)}</span> <b>${to}</b>`);}
+
+let foizType='asosiy';
+const foizF={asosiy:'<label>Son va foiz:</label><div class="row2"><input id="f1" type="number" placeholder="Son"/><input id="f2" type="number" placeholder="Foiz %"/></div>',farq:'<label>Eski va yangi qiymat:</label><div class="row2"><input id="f1" type="number" placeholder="Eski"/><input id="f2" type="number" placeholder="Yangi"/></div>',topish:'<label>Qism va butun:</label><div class="row2"><input id="f1" type="number" placeholder="Qism"/><input id="f2" type="number" placeholder="Butun"/></div>'};
+function foizTab(el,t){foizType=t;document.querySelectorAll('#screen-foiz .tab').forEach(x=>x.classList.remove('active'));el.classList.add('active');document.getElementById('foiz-content').innerHTML=foizF[t];document.getElementById('foiz-res').className='result-box';}
+function solveFoiz(){const f1=+document.getElementById('f1').value,f2=+document.getElementById('f2').value;if(foizType==='asosiy')showRes('foiz-res',`${f2}% dan ${f1} = <b style="font-size:22px">${(f1*f2/100).toFixed(4)}</b>`);else if(foizType==='farq'){if(!f1){showRes('foiz-res','❌ Eski qiymat 0 bo\'lmasligi kerak!',1);return;}const r=((f2-f1)/Math.abs(f1)*100);showRes('foiz-res',`${r>=0?'📈 O\'sdi':'📉 Kamaydi'}: <b style="font-size:22px">${Math.abs(r).toFixed(2)}%</b>`);}else{if(!f2){showRes('foiz-res','❌ Butun 0 bo\'lmasligi kerak!',1);return;}showRes('foiz-res',`${f1} / ${f2} = <b style="font-size:22px">${(f1/f2*100).toFixed(4)}%</b>`);}}
+
+function si(v){document.getElementById('sodd-input').value=v;}
+function calcSodd(){const expr=document.getElementById('sodd-input').value.trim();if(!expr)return;try{const r=Function('"use strict";return('+expr+')')();showRes('sodd-res',`✅ Natija: <span style="color:var(--green);font-size:22px;font-weight:800">${Math.round(r*1e8)/1e8}</span>`);}catch{showRes('sodd-res','❌ Noto\'g\'ri ifoda!',1);}}
+
+// SOLO GAME
+let gScore=0,gQ=0,gStreak=0,tInt=null,canAns=true;
+function gameStop(){clearInterval(tInt);goHome();}
+function randInt(max){return Math.floor(Math.random()*max)+1;}
+function startSoloGame(){gScore=0;gQ=0;gStreak=0;canAns=true;document.getElementById('game-restart').style.display='none';soloNextQ();}
+function soloUpdGame(){document.getElementById('g-score').textContent=gScore;document.getElementById('g-q').textContent=gQ+'/10';document.getElementById('g-streak').textContent=gStreak+'🔥';document.getElementById('prog-fill').style.width=(gQ/10*100)+'%';}
+function soloNextQ(){
+  if(gQ>=10){soloEndGame();return;}
+  clearInterval(tInt);canAns=true;
+  const ops=['+','-','×'],op=ops[Math.floor(Math.random()*ops.length)];
+  let a=randInt(20),b=randInt(20),correct,q;
+  if(op==='+'){correct=a+b;q=`${a} + ${b} = ?`;}else if(op==='-'){b=Math.min(b,a);correct=a-b;q=`${a} − ${b} = ?`;}else{a=randInt(12);b=randInt(12);correct=a*b;q=`${a} × ${b} = ?`;}
+  document.getElementById('game-q').textContent=q;
+  const opts=new Set([correct]);while(opts.size<4){const w=correct+Math.floor(Math.random()*13-6);if(w!==correct&&w>=0)opts.add(w);}
+  const ans=document.getElementById('answers');ans.innerHTML='';
+  [...opts].sort(()=>Math.random()-.5).forEach(o=>{const b2=document.createElement('div');b2.className='ans-btn';b2.textContent=o;b2.onclick=()=>soloAns(b2,o,correct);ans.appendChild(b2);});
+  let t=10;document.getElementById('timer-fill').style.width='100%';
+  tInt=setInterval(()=>{t-=.1;document.getElementById('timer-fill').style.width=(t/10*100)+'%';if(t<=0){clearInterval(tInt);if(canAns){canAns=false;gStreak=0;soloUpdGame();setTimeout(()=>{gQ++;soloUpdGame();soloNextQ();},900);}}},100);
+}
+function soloAns(btn,chosen,correct){if(!canAns)return;canAns=false;clearInterval(tInt);if(chosen===correct){btn.classList.add('correct');gScore+=10+(gStreak>0?gStreak*2:0);gStreak++;}else{btn.classList.add('wrong');document.querySelectorAll('.ans-btn').forEach(b=>{if(+b.textContent===correct)b.classList.add('correct');});gStreak=0;}gQ++;soloUpdGame();setTimeout(soloNextQ,900);}
+function soloEndGame(){clearInterval(tInt);document.getElementById('game-q').textContent=`🏆 ${gScore} ball!`;document.getElementById('answers').innerHTML=`<div style="grid-column:span 2;text-align:center;padding:16px;font-size:13px;color:var(--muted)">${gScore>=80?'🔥 Ajoyib!':gScore>=50?'👍 Yaxshi!':'💪 Mashq qiling!'}</div>`;document.getElementById('game-restart').style.display='block';}
+
+// ════════════════════════════════
+// DUEL LOGIC
+// ════════════════════════════════
+const DUEL_COLORS=[{name:'QIZIL',hex:'#ff4757',emoji:'🔴',text:'#fff'},{name:'YASHIL',hex:'#2ed573',emoji:'🟢',text:'#000'},{name:'SARIQ',hex:'#ffa502',emoji:'🟡',text:'#000'},{name:"KO'K",hex:'#1e90ff',emoji:'🔵',text:'#fff'}];
+const LIVES=3,Q_COUNT=10,Q_TIME=15;
+let myId=null,myName='',myColor=0,roomCode='',isHost=false,gameState=null,pollInterval=null,timerInterval=null,duelTime=Q_TIME,duelAnswered=false,duelStreak=0;
+
+function selectColor(i){myColor=i;document.querySelectorAll('.color-card').forEach((c,j)=>{c.classList.toggle('selected',j===i);c.style.borderColor=j===i?DUEL_COLORS[j].hex:'transparent';});}
+
+async function sGet(key){try{const r=await window.storage.get(key,true);return r?JSON.parse(r.value):null;}catch{return null;}}
+async function sSet(key,val){try{await window.storage.set(key,JSON.stringify(val),true);}catch(e){console.error(e);}}
+async function sDel(key){try{await window.storage.delete(key,true);}catch{}}
+function genId(){return Math.random().toString(36).slice(2,10)+Date.now().toString(36);}
+function genCode(){return Math.random().toString(36).slice(2,6).toUpperCase();}
+
+function dValidate(){
+  const name=document.getElementById('d-name').value.trim().toUpperCase();
+  if(!name){toast('❌ Ismingizni kiriting!');return null;}
+  myName=name;myId=myId||genId();return true;
+}
+
+async function createRoom(){
+  if(!dValidate())return;
+  isHost=true;roomCode=genCode();
+  const room={code:roomCode,host:myId,status:'waiting',players:[{id:myId,name:myName,color:myColor,score:0,lives:LIVES,streak:0,eliminated:false}],currentQ:0,questions:[],answers:{},createdAt:Date.now()};
+  await sSet('room:'+roomCode,room);gameState=room;
+  document.getElementById('d-code').textContent=roomCode;
+  renderWaiting();showDuel('d-waiting');startPolling();
+}
+
+async function joinRoom(){
+  if(!dValidate())return;
+  const code=document.getElementById('join-code').value.trim().toUpperCase();
+  if(!code||code.length!==4){toast('❌ 4 harfli kodni kiriting!');return;}
+  const room=await sGet('room:'+code);
+  if(!room){toast('❌ Xona topilmadi!');return;}
+  if(room.status!=='waiting'){toast('❌ O\'yin allaqachon boshlangan!');return;}
+  if(room.players.length>=4){toast('❌ Xona to\'la!');return;}
+  const usedColors=room.players.map(p=>p.color);
+  let col=myColor;if(usedColors.includes(col))col=[0,1,2,3].find(c=>!usedColors.includes(c))??0;
+  myColor=col;selectColor(col);isHost=false;roomCode=code;myId=myId||genId();
+  room.players.push({id:myId,name:myName,color:myColor,score:0,lives:LIVES,streak:0,eliminated:false});
+  await sSet('room:'+code,room);gameState=room;
+  document.getElementById('d-code').textContent=code;renderWaiting();showDuel('d-waiting');startPolling();
+}
+
+async function leaveRoom(){
+  clearInterval(pollInterval);
+  if(roomCode){const room=await sGet('room:'+roomCode);if(room){room.players=room.players.filter(p=>p.id!==myId);if(room.players.length===0)await sDel('room:'+roomCode);else{if(room.host===myId&&room.players.length)room.host=room.players[0].id;await sSet('room:'+roomCode,room);}}}
+  roomCode='';isHost=false;goDuel();
+}
+
+function renderWaiting(){
+  if(!gameState)return;
+  const list=document.getElementById('d-players-list');list.innerHTML='';
+  for(let i=0;i<4;i++){
+    const p=gameState.players[i],slot=document.createElement('div');
+    slot.className='player-slot'+(p?'':' empty');
+    if(p){const c=DUEL_COLORS[p.color];slot.innerHTML=`<div class="player-avatar" style="background:${c.hex};color:${c.text}">${p.name[0]}</div><div style="flex:1"><div class="player-name-txt">${p.name}${p.id===myId?' (Sen)':''}</div><div class="player-status-txt">${c.emoji} ${c.name}</div></div>${gameState.host===p.id?'<div class="host-badge">👑 HOST</div>':''}`;}
+    else slot.innerHTML=`<div class="player-avatar" style="background:var(--border);color:var(--muted)">?</div><div style="flex:1"><div class="player-name-txt" style="color:var(--muted)">Kutilmoqda...</div><div class="player-status-txt">${i+1}-o'rin bo'sh</div></div>`;
+    list.appendChild(slot);
+  }
+  const n=gameState.players.length;
+  document.getElementById('d-start-hint').textContent=n<2?`Kamida 2 o'yinchi kerak (${n}/4)`:gameState.host!==myId?`${n}/4 o'yinchi — Host boshlashini kuting...`:`${n}/4 o'yinchi tayyor`;
+  document.getElementById('d-start-btn').style.display=(n>=2&&gameState.host===myId)?'block':'none';
+}
+
+function genDuelQuestions(count){
+  const qs=[],types=['+','-','×','÷','²','√'];
+  for(let i=0;i<count;i++){
+    const type=types[Math.floor(Math.random()*(i<3?3:types.length))];
+    let a,b,correct,text;
+    switch(type){
+      case'+':a=randInt(50)+1;b=randInt(50)+1;correct=a+b;text=`${a} + ${b}`;break;
+      case'-':a=randInt(80)+20;b=randInt(a)+1;correct=a-b;text=`${a} − ${b}`;break;
+      case'×':a=randInt(12)+1;b=randInt(12)+1;correct=a*b;text=`${a} × ${b}`;break;
+      case'÷':correct=randInt(12)+1;b=randInt(10)+2;a=correct*b;text=`${a} ÷ ${b}`;break;
+      case'²':a=randInt(15)+2;correct=a*a;text=`${a}²`;break;
+      case'√':correct=randInt(12)+2;a=correct*correct;text=`√${a}`;break;
+    }
+    const opts=new Set([correct]);while(opts.size<4){const w=correct+(Math.floor(Math.random()*10)-5);if(w!==correct&&w>0)opts.add(w);}
+    const shuffled=[...opts].sort(()=>Math.random()-.5);
+    qs.push({text:text+' = ?',options:shuffled,correct:shuffled.indexOf(correct)});
+  }
+  return qs;
+}
+
+async function hostStartGame(){
+  if(!isHost)return;clearInterval(pollInterval);
+  const room=await sGet('room:'+roomCode);if(!room)return;
+  room.questions=genDuelQuestions(Q_COUNT);room.status='countdown';room.currentQ=0;room.answers={};
+  await sSet('room:'+roomCode,room);gameState=room;doCountdown();
+}
+
+function doCountdown(){
+  showDuel('d-countdown');let n=3;
+  const el=document.getElementById('cd-num');el.textContent=n;
+  const iv=setInterval(async()=>{
+    n--;if(n<=0){clearInterval(iv);el.textContent='⚔️';setTimeout(()=>enterDuelGame(),600);}
+    else{el.textContent=n;el.style.animation='none';el.offsetHeight;el.style.animation='pop .4s ease';}
+  },1000);
+}
+
+async function enterDuelGame(){
+  if(isHost){const room=await sGet('room:'+roomCode);if(room){room.status='playing';room.qStartTime=Date.now();await sSet('room:'+roomCode,room);gameState=room;}}
+  showDuel('d-game');startPolling();renderDuelGame();startDuelTimer();
+}
+
+function startPolling(){clearInterval(pollInterval);pollInterval=setInterval(pollRoom,1500);}
+function stopPolling(){clearInterval(pollInterval);pollInterval=null;}
+
+async function pollRoom(){
+  if(!roomCode)return;
+  const room=await sGet('room:'+roomCode);if(!room){stopPolling();return;}
+  const prevStatus=gameState?.status,prevQ=gameState?.currentQ;
+  gameState=room;
+  if(prevStatus==='waiting'&&room.status==='countdown'){stopPolling();doCountdown();return;}
+  if(prevStatus==='countdown'&&room.status==='playing'){enterDuelGame();return;}
+  if(room.status==='playing'){if(prevQ!==room.currentQ){duelAnswered=false;duelStreak=dMyPlayer()?.streak||0;renderDuelGame();resetDuelTimer();}else renderDuelScoreboard();}
+  if(room.status==='finished'){stopPolling();stopDuelTimer();showDuelResults();}
+  if(room.status==='waiting')renderWaiting();
+}
+
+function dMyPlayer(){return gameState?.players.find(p=>p.id===myId);}
+
+function renderDuelScoreboard(){
+  if(!gameState)return;
+  document.getElementById('d-scoreboard').innerHTML=gameState.players.map(p=>{
+    const c=DUEL_COLORS[p.color];
+    return `<div class="sc-item ${p.eliminated?'eliminated':''}" style="border-color:${p.eliminated?'var(--border)':c.hex}33"><div class="sc-avatar">${c.emoji}</div><div class="sc-name">${p.name}</div><div class="sc-pts" style="color:${c.hex}">${p.score}</div><div class="sc-lives">${'❤️'.repeat(Math.max(0,p.lives))}${'🖤'.repeat(Math.max(0,LIVES-p.lives))}</div></div>`;
+  }).join('');
+}
+
+function renderDuelGame(){
+  if(!gameState)return;
+  renderDuelScoreboard();
+  const q=gameState.questions[gameState.currentQ];if(!q)return;
+  document.getElementById('d-round-lbl').textContent=`SAVOL ${gameState.currentQ+1}/${Q_COUNT}`;
+  const me=dMyPlayer();
+  document.getElementById('d-whose-turn').textContent=me?.eliminated?'💀 Eleminatsiya oldingiz':'⚡ Tez javob bering!';
+  document.getElementById('d-q-text').textContent=q.text;
+  const grid=document.getElementById('d-answers');grid.innerHTML='';
+  q.options.forEach((opt,i)=>{
+    const btn=document.createElement('div');
+    btn.className='duel-ans-btn'+(me?.eliminated?' disabled':'');
+    btn.textContent=opt;btn.onclick=()=>duelSubmit(i);
+    grid.appendChild(btn);
+  });
+  duelAnswered=false;
+}
+
+function startDuelTimer(){duelTime=Q_TIME;updateDuelTimerUI();timerInterval=setInterval(async()=>{duelTime--;updateDuelTimerUI();if(duelTime<=0){stopDuelTimer();if(!duelAnswered)await duelTimeOut();}},1000);}
+function stopDuelTimer(){clearInterval(timerInterval);timerInterval=null;}
+function resetDuelTimer(){stopDuelTimer();startDuelTimer();}
+function updateDuelTimerUI(){
+  const n=document.getElementById('d-timer-num'),arc=document.getElementById('d-arc');
+  const pct=duelTime/Q_TIME;n.textContent=duelTime;n.style.color=duelTime<=5?'#ff4757':'var(--text)';
+  arc.style.strokeDashoffset=283*(1-pct);arc.style.stroke=duelTime<=5?'#ff4757':duelTime<=8?'#ffa502':'#2ed573';
+}
+
+async function duelSubmit(idx){
+  if(duelAnswered)return;const me=dMyPlayer();if(!me||me.eliminated)return;
+  duelAnswered=true;
+  const q=gameState.questions[gameState.currentQ];const isCorrect=idx===q.correct;
+  const btns=document.querySelectorAll('.duel-ans-btn');btns.forEach(b=>b.classList.add('disabled'));
+  btns[idx].classList.add(isCorrect?'correct':'wrong');if(!isCorrect)btns[q.correct].classList.add('correct');
+  let pts=0;
+  if(isCorrect){pts=100+duelTime*5;duelStreak++;if(duelStreak===3){pts+=50;showStreak('🔥 3 KETMA-KET! +50');}if(duelStreak===5){pts+=100;showStreak('💥 5 KETMA-KET! +100');}}else duelStreak=0;
+  const room=await sGet('room:'+roomCode);if(!room)return;
+  const player=room.players.find(p=>p.id===myId);
+  if(player){player.score+=pts;player.streak=duelStreak;if(!isCorrect){player.lives=Math.max(0,player.lives-1);if(player.lives===0)player.eliminated=true;}}
+  if(!room.answers)room.answers={};room.answers[myId]=idx;
+  await sSet('room:'+roomCode,room);gameState=room;
+  if(isHost)setTimeout(()=>duelAdvance(room),1500);
+  renderDuelScoreboard();
+}
+
+async function duelTimeOut(){
+  if(duelAnswered)return;duelAnswered=true;duelStreak=0;
+  const room=await sGet('room:'+roomCode);if(!room)return;
+  const player=room.players.find(p=>p.id===myId);
+  if(player&&!player.eliminated){player.lives=Math.max(0,player.lives-1);player.streak=0;if(player.lives===0)player.eliminated=true;}
+  if(!room.answers)room.answers={};room.answers[myId]=-1;
+  await sSet('room:'+roomCode,room);gameState=room;
+  if(isHost)setTimeout(()=>duelAdvance(room),1500);
+  const q=gameState.questions[gameState.currentQ];
+  const btns=document.querySelectorAll('.duel-ans-btn');if(btns[q?.correct])btns[q.correct].classList.add('correct');
+  renderDuelScoreboard();
+}
+
+async function duelAdvance(room){
+  const active=room.players.filter(p=>!p.eliminated);
+  const nextQ=room.currentQ+1;
+  if(nextQ>=Q_COUNT||active.length<=1)room.status='finished';
+  else{room.currentQ=nextQ;room.answers={};room.qStartTime=Date.now();}
+  await sSet('room:'+roomCode,room);gameState=room;
+  if(room.status==='finished'){stopDuelTimer();stopPolling();showDuelResults();}
+}
+
+function showStreak(msg){const el=document.getElementById('streak-popup');el.textContent=msg;el.style.display='block';setTimeout(()=>el.style.display='none',1800);}
+
+function showDuelResults(){
+  if(!gameState)return;
+  const sorted=[...gameState.players].sort((a,b)=>b.score-a.score);
+  const winner=sorted[0];
+  document.getElementById('d-winner-txt').textContent=winner.id===myId?'🎉 Siz g\'alaba qozondingiz!':`🏆 G'olib: ${winner.name}`;
+  const ranks=['🥇','🥈','🥉','4️⃣'];
+  document.getElementById('d-podium').innerHTML=sorted.map((p,i)=>{
+    const c=DUEL_COLORS[p.color];
+    return `<div class="podium-item"><div class="rank-num" style="color:${i===0?'var(--gold)':i===1?'#c0c0c0':i===2?'#cd7f32':'var(--muted)'}">${ranks[i]}</div><div class="podium-av" style="background:${c.hex};color:${c.text}">${p.name[0]}</div><div style="flex:1"><div style="font-size:15px;font-weight:700">${p.name}${p.id===myId?' (Sen)':''}</div><div style="font-size:12px;color:var(--muted)">❤️×${p.lives} • ${p.streak}🔥</div></div><div class="podium-score" style="color:${c.hex}">${p.score}</div></div>`;
+  }).join('');
+  showDuel('d-results');
+}
+
+async function duelPlayAgain(){
+  if(!isHost){toast('Faqat host qayta boshlashi mumkin!');return;}
+  const room=await sGet('room:'+roomCode);if(!room)return;
+  room.status='waiting';room.currentQ=0;room.questions=[];room.answers={};
+  room.players.forEach(p=>{p.score=0;p.lives=LIVES;p.streak=0;p.eliminated=false;});
+  await sSet('room:'+roomCode,room);gameState=room;renderWaiting();showDuel('d-waiting');startPolling();
+}
+
+// ════════ ADMIN & AI BACKEND ════════
+const ADMIN_PASS = 'MATH2025';
+const USERS_KEY = 'ms_users';
+const PYRAMID_KEY = 'ms_pyramid_codes';
+const MODULES_KEY = 'ms_custom_modules';
+const AI_LIMIT = 20;
+const AI_COUNT_KEY = 'mathsolver_ai_count';
+const AI_KEY_STORE = 'mathsolver_api_key';
+let aiUsed = parseInt(localStorage.getItem(AI_COUNT_KEY)||'0');
+let aiKey = localStorage.getItem(AI_KEY_STORE)||'';
+let dareja = 'boshlangich';
+let chatHistory = [];
+
+// Users
+function getUsers(){ try{return JSON.parse(localStorage.getItem(USERS_KEY)||'{}')}catch{return{}} }
+function saveUsers(u){ localStorage.setItem(USERS_KEY,JSON.stringify(u)) }
+function getMyUserId(){ let uid=localStorage.getItem('ms_uid'); if(!uid){uid='u_'+Math.random().toString(36).slice(2,10);localStorage.setItem('ms_uid',uid)} return uid }
+function trackUser(){
+  const uid=getMyUserId(), users=getUsers();
+  if(!users[uid]) users[uid]={id:uid,name:'Anonim',aiUsed:0,joinDate:Date.now(),isAdmin:false,aiUnlimited:false};
+  users[uid].lastSeen=Date.now(); users[uid].aiUsed=aiUsed;
+  saveUsers(users);
+}
+
+// Pyramid codes
+function getCodes(){ try{return JSON.parse(localStorage.getItem(PYRAMID_KEY)||'[]')}catch{return[]} }
+function saveCodes(c){ localStorage.setItem(PYRAMID_KEY,JSON.stringify(c)) }
+function genPyraCode(){ return 'MATH-'+Math.random().toString(36).slice(2,6).toUpperCase()+'-'+Math.random().toString(36).slice(2,4).toUpperCase() }
+function activatePyraCode(code){
+  const codes=getCodes(), found=codes.find(c=>c.code===code.trim().toUpperCase());
+  if(!found){toast('❌ Kod topilmadi!');return false}
+  if(found.used){toast('❌ Bu kod allaqachon ishlatilgan!');return false}
+  if(found.expires&&Date.now()>found.expires){toast('❌ Kodning muddati tugagan!');return false}
+  found.used=true; found.usedBy=getMyUserId(); found.usedAt=Date.now(); saveCodes(codes);
+  aiUsed=0; localStorage.setItem(AI_COUNT_KEY,'0');
+  const users=getUsers(), uid=getMyUserId();
+  if(users[uid]) users[uid].aiUnlimited=true; saveUsers(users);
+  updateAiCounter(); toast('✅ Kod faollashtirildi! Cheksiz AI yoqildi!'); return true;
+}
+function hasUnlimitedAI(){ const users=getUsers(),uid=getMyUserId(); return users[uid]?.aiUnlimited||false }
+
+// AI limit
+function getAiLeft(){ return Math.max(0,AI_LIMIT-aiUsed) }
+function updateAiCounter(){
+  const el=document.getElementById('ai-counter'); if(!el) return;
+  const left=getAiLeft();
+  el.textContent=hasUnlimitedAI()?'♾️ Cheksiz':left+' ta savol qoldi';
+  el.style.color=hasUnlimitedAI()?'#2ed573':left<=5?'#f87171':left<=10?'#fbbf24':'#a855f7';
+}
+function checkAiLimit(){
+  if(hasUnlimitedAI()) return true;
+  if(aiUsed>=AI_LIMIT){ toast('❌ 20 ta savol limiti tugadi!'); showAiLimitMsg(); return false } return true;
+}
+function showAiLimitMsg(){
+  const box=document.getElementById('chat-messages'); if(!box) return;
+  const div=document.createElement('div'); div.className='msg ai'; div.style.borderColor='#f87171';
+  div.innerHTML='🔒 <b>Limit tugadi!</b><br>20 ta savol ishlatildi. Pirami kod kiriting yoki admin bilan bog\'laning.';
+  box.appendChild(div); box.scrollTop=9999;
+}
+function useAiCount(){ aiUsed++; localStorage.setItem(AI_COUNT_KEY,aiUsed); updateAiCounter(); }
+
+// AI API
+function ensureApiKey(){
+  if(aiKey) return true;
+  const key=prompt('Claude API kalitingizni kiriting:\n(sk-ant-... bilan boshlanadi)');
+  if(key&&key.startsWith('sk-')){ aiKey=key.trim(); localStorage.setItem(AI_KEY_STORE,aiKey); return true }
+  if(key) toast('❌ Noto\'g\'ri API kalit!'); return false;
+}
+async function callClaude(messages,systemPrompt){
+  if(!aiKey) throw new Error('API kalit yo\'q');
+  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':aiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:systemPrompt||'Siz matematik o\'qituvchisisiz. O\'zbek tilida javob bering. Qisqa va aniq bo\'ling.',messages})});
+  if(!res.ok){const err=await res.json();if(res.status===401){aiKey='';localStorage.removeItem(AI_KEY_STORE);throw new Error('API kalit noto\'g\'ri!')}throw new Error(err.error?.message||'API xatosi')}
+  const data=await res.json(); return data.content[0].text;
+}
+
+// AI Tabs
+function aiTab(el,id){
+  document.querySelectorAll('.ai-tab').forEach(t=>t.classList.remove('active')); el.classList.add('active');
+  document.querySelectorAll('.ai-panel').forEach(p=>p.style.display='none');
+  document.getElementById('ai-'+id).style.display=(id==='chat')?'flex':'block';
+  updateAiCounter();
+}
+function selectDareja(el,d){ dareja=d; document.querySelectorAll('#screen-ai .ai-tab').forEach(t=>t.classList.remove('active')); el.classList.add('active') }
+function setMavzu(v){ document.getElementById('mavzu-input').value=v }
+
+// Chat
+function autoResize(el){ el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,100)+'px' }
+function chatKeydown(e){ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat()} }
+function quickSend(msg){ document.getElementById('chat-input').value=msg; sendChat() }
+function appendMsg(html,role){ const box=document.getElementById('chat-messages'); const div=document.createElement('div'); div.className='msg '+role; div.innerHTML=html; box.appendChild(div); box.scrollTop=9999; return div }
+async function sendChat(){
+  if(!checkAiLimit()) return; if(!ensureApiKey()) return;
+  const input=document.getElementById('chat-input'); const text=input.value.trim(); if(!text) return;
+  input.value=''; input.style.height='auto';
+  appendMsg(text.replace(/\n/g,'<br>'),'user'); chatHistory.push({role:'user',content:text});
+  const loadDiv=appendMsg('<div class="msg-dots"><span></span><span></span><span></span></div>','ai loading');
+  try{ const reply=await callClaude(chatHistory); chatHistory.push({role:'assistant',content:reply}); loadDiv.className='msg ai'; loadDiv.innerHTML=reply.replace(/\n/g,'<br>'); useAiCount(); document.getElementById('chat-messages').scrollTop=9999; }
+  catch(e){ loadDiv.className='msg ai'; loadDiv.style.borderColor='#f87171'; loadDiv.innerHTML='❌ '+e.message }
+}
+async function solveMasala(){
+  if(!checkAiLimit()) return; if(!ensureApiKey()) return;
+  const text=document.getElementById('masala-input').value.trim(); if(!text){toast('❌ Masala kiriting!');return}
+  const res=document.getElementById('masala-res'); res.className='result-box show'; res.style.color='var(--text)'; res.textContent='⏳ AI yechmoqda...';
+  try{ const reply=await callClaude([{role:'user',content:'Bosqichma-bosqich yech:\n\n'+text}],'Matematik masalalarni o\'zbek tilida bosqichma-bosqich yeching.'); res.textContent=reply; useAiCount() }
+  catch(e){ res.className='result-box show err'; res.textContent='❌ '+e.message }
+}
+function previewImg(input){ const file=input.files[0]; if(!file) return; const reader=new FileReader(); reader.onload=e=>{const img=document.getElementById('img-preview'); img.src=e.target.result; img.style.display='block'; document.getElementById('img-placeholder').style.display='none'}; reader.readAsDataURL(file) }
+async function solveFromImg(){
+  if(!checkAiLimit()) return; if(!ensureApiKey()) return;
+  const input=document.getElementById('img-input'); if(!input.files[0]){toast('❌ Avval rasm yuklang!');return}
+  const res=document.getElementById('rasm-res'); res.className='result-box show'; res.style.color='var(--text)'; res.textContent='⏳ Rasm o\'qilmoqda...';
+  try{
+    const file=input.files[0];
+    const base64=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=reject;r.readAsDataURL(file)});
+    const reply=await callClaude([{role:'user',content:[{type:'image',source:{type:'base64',media_type:file.type||'image/jpeg',data:base64}},{type:'text',text:'Rasmda qanday matematik masala bor? O\'zbek tilida bosqichma-bosqich yech.'}]}],'Matematik masalalarni rasmdan o\'qib O\'zbek tilida yeching.');
+    res.textContent=reply; useAiCount();
+  } catch(e){ res.className='result-box show err'; res.textContent='❌ '+e.message }
+}
+async function explainMavzu(){
+  if(!checkAiLimit()) return; if(!ensureApiKey()) return;
+  const mavzu=document.getElementById('mavzu-input').value.trim(); if(!mavzu){toast('❌ Mavzu kiriting!');return}
+  const res=document.getElementById('mavzu-res'); res.className='result-box show'; res.style.color='var(--text)'; res.textContent='⏳ AI tushuntirmoqda...';
+  const dMap={boshlangich:"Boshlang'ich daraja, oddiy misollar bilan",orta:"O'rta daraja, formulalar bilan",murakkab:'Murakkab daraja, chuqur nazariya bilan'};
+  try{ const reply=await callClaude([{role:'user',content:`"${mavzu}" mavzusini tushuntir. Daraja: ${dMap[dareja]}`}],'Matematik mavzularni o\'zbek tilida tushuntiring. Ta\'rif, formulalar, misollar keltiring.'); res.textContent=reply; useAiCount() }
+  catch(e){ res.className='result-box show err'; res.textContent='❌ '+e.message }
+}
+function openCodeActivation(){ const code=prompt('Pirami kod kiriting:'); if(code) activatePyraCode(code) }
+
+// Admin Users
+function renderAdminUsers(){
+  const users=getUsers(), myUid=getMyUserId(), list=Object.values(users);
+  const el=document.getElementById('adm-users-list'); if(!el) return;
+  if(!list.length){el.innerHTML='<div style="color:var(--muted);text-align:center;padding:20px">Hali foydalanuvchi yo\'q</div>';return}
+  el.innerHTML=list.map(u=>`
+    <div style="background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+        <div><span style="font-weight:700;font-size:14px">${u.name||'Anonim'}</span>
+        ${u.isAdmin?'<span style="background:rgba(255,215,0,.15);color:var(--gold);font-size:10px;padding:2px 8px;border-radius:10px;margin-left:6px">👑 ADMIN</span>':''}
+        ${u.aiUnlimited?'<span style="background:rgba(168,85,247,.15);color:#a855f7;font-size:10px;padding:2px 8px;border-radius:10px;margin-left:4px">♾️ CHEKSIZ</span>':''}</div>
+        <span style="font-size:10px;color:var(--muted)">${u.id===myUid?'(Sen)':''}</span>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:10px">AI ishlatdi: <b style="color:#a855f7">${u.aiUsed||0}</b> ta &nbsp;•&nbsp; Qo'shildi: <b>${new Date(u.joinDate||Date.now()).toLocaleDateString('uz')}</b></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+        <button onclick="toggleAdmin('${u.id}')" style="padding:8px 4px;border:1.5px solid ${u.isAdmin?'#f87171':'var(--gold)'};border-radius:8px;background:transparent;color:${u.isAdmin?'#f87171':'var(--gold)'};font-size:11px;cursor:pointer;font-weight:700">${u.isAdmin?'Admin olish':'👑 Admin'}</button>
+        <button onclick="toggleUnlimited('${u.id}')" style="padding:8px 4px;border:1.5px solid #a855f7;border-radius:8px;background:transparent;color:#a855f7;font-size:11px;cursor:pointer;font-weight:700">${u.aiUnlimited?'Limit qo\'y':'♾️ Cheksiz'}</button>
+        <button onclick="resetUserAi('${u.id}')" style="padding:8px 4px;border:1.5px solid var(--green);border-radius:8px;background:transparent;color:var(--green);font-size:11px;cursor:pointer;font-weight:700">🔄 Reset</button>
+      </div>
+    </div>`).join('');
+}
+function toggleAdmin(uid){ const users=getUsers(); if(users[uid]){users[uid].isAdmin=!users[uid].isAdmin;saveUsers(users);renderAdminUsers();toast(users[uid].isAdmin?'👑 Admin berildi':'Admin olindi')} }
+function toggleUnlimited(uid){ const users=getUsers(); if(users[uid]){users[uid].aiUnlimited=!users[uid].aiUnlimited;saveUsers(users);renderAdminUsers();updateAiCounter();toast(users[uid].aiUnlimited?'♾️ Cheksiz AI yoqildi':'Limit qaytarildi')} }
+function resetUserAi(uid){ const users=getUsers(); if(users[uid]){users[uid].aiUsed=0;saveUsers(users);if(uid===getMyUserId()){aiUsed=0;localStorage.setItem(AI_COUNT_KEY,'0');updateAiCounter()}renderAdminUsers();toast('✅ AI reset qilindi')} }
+
+// Admin Codes
+function renderAdminCodes(){
+  const codes=getCodes();
+  const cnt=document.getElementById('adm-codes-count'); if(cnt) cnt.textContent=codes.length+' ta kod';
+  const el=document.getElementById('adm-codes-list'); if(!el) return;
+  if(!codes.length){el.innerHTML='<div style="color:var(--muted);text-align:center;padding:20px">Hali kod yo\'q</div>';return}
+  el.innerHTML=[...codes].reverse().map(c=>`
+    <div style="background:var(--surface);border:1.5px solid ${c.used?'var(--border)':'rgba(168,85,247,.3)'};border-radius:10px;padding:12px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:${c.used?'var(--muted)':'#a855f7'};letter-spacing:1px">${c.code}</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:3px">${c.used?'✅ Ishlatildi':'🟢 Faol'}${c.expires?' • Muddat: '+new Date(c.expires).toLocaleDateString('uz'):''}</div>
+      </div>
+      ${!c.used?`<button onclick="deleteCode('${c.code}')" style="padding:6px 10px;border:1.5px solid #f87171;border-radius:8px;background:transparent;color:#f87171;font-size:11px;cursor:pointer">O'chir</button>`:''}
+    </div>`).join('');
+}
+function createCode(){
+  const qty=Math.min(parseInt(document.getElementById('code-qty').value)||1,20);
+  const days=parseInt(document.getElementById('code-days').value)||0;
+  const codes=getCodes(), newCodes=[];
+  for(let i=0;i<qty;i++) newCodes.push({code:genPyraCode(),created:Date.now(),expires:days>0?Date.now()+days*86400000:null,used:false,usedBy:null,usedAt:null});
+  codes.push(...newCodes); saveCodes(codes); renderAdminCodes();
+  toast(`✅ ${newCodes.length} ta kod yaratildi`);
+  const disp=document.getElementById('new-code-display'); if(disp) disp.textContent=newCodes.map(c=>c.code).join('\n');
+}
+function deleteCode(code){ saveCodes(getCodes().filter(c=>c.code!==code)); renderAdminCodes(); toast('🗑️ Kod o\'chirildi') }
+function copyCode(){
+  const txt=document.getElementById('new-code-display')?.textContent; if(!txt||txt==='—') return;
+  navigator.clipboard?.writeText(txt).then(()=>toast('✅ Nusxa olindi!')).catch(()=>{const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);toast('✅ Nusxa olindi!')});
+}
+
+// Admin Modules
+function renderAdminModules(){
+  const modules=JSON.parse(localStorage.getItem(MODULES_KEY)||'[]');
+  const el=document.getElementById('adm-modules-list'); if(!el) return;
+  if(!modules.length){el.innerHTML='<div style="color:var(--muted);text-align:center;padding:20px">Qo\'shilgan modul yo\'q</div>';return}
+  el.innerHTML=modules.map((m,i)=>`
+    <div style="background:var(--surface);border:1.5px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
+      <div><div style="font-weight:700">${m.icon} ${m.name}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${m.type==='game'?'🎮 O\'yin':'📦 Modul'}</div></div>
+      <div style="display:flex;gap:6px">
+        <button onclick="toggleModule(${i})" style="padding:6px 10px;border:1.5px solid ${m.active?'#f87171':'var(--green)'};border-radius:8px;background:transparent;color:${m.active?'#f87171':'var(--green)'};font-size:11px;cursor:pointer">${m.active?'O\'chir':'Yoq'}</button>
+        <button onclick="deleteModule(${i})" style="padding:6px 10px;border:1.5px solid var(--border);border-radius:8px;background:transparent;color:var(--muted);font-size:11px;cursor:pointer">🗑️</button>
+      </div>
+    </div>`).join('');
+}
+function addModule(){
+  const name=document.getElementById('mod-name').value.trim(); if(!name){toast('❌ Nom kiriting!');return}
+  const icon=document.getElementById('mod-icon').value.trim()||'📦';
+  const type=document.getElementById('mod-type').value;
+  const url=document.getElementById('mod-url').value.trim();
+  const modules=JSON.parse(localStorage.getItem(MODULES_KEY)||'[]');
+  modules.push({name,icon,type,url,active:true,added:Date.now()});
+  localStorage.setItem(MODULES_KEY,JSON.stringify(modules));
+  renderAdminModules(); addModulesToHome();
+  document.getElementById('mod-name').value=''; document.getElementById('mod-url').value='';
+  toast('✅ Modul qo\'shildi!');
+}
+function toggleModule(i){ const m=JSON.parse(localStorage.getItem(MODULES_KEY)||'[]'); m[i].active=!m[i].active; localStorage.setItem(MODULES_KEY,JSON.stringify(m)); renderAdminModules(); addModulesToHome() }
+function deleteModule(i){ const m=JSON.parse(localStorage.getItem(MODULES_KEY)||'[]'); m.splice(i,1); localStorage.setItem(MODULES_KEY,JSON.stringify(m)); renderAdminModules(); addModulesToHome() }
+function addModulesToHome(){
+  const modules=JSON.parse(localStorage.getItem(MODULES_KEY)||'[]').filter(m=>m.active);
+  let container=document.getElementById('custom-modules-container');
+  if(!container){container=document.createElement('div');container.id='custom-modules-container';container.className='modules-grid';container.style.marginTop='-4px';document.getElementById('screen-home')?.querySelector('.btn-main')?.before(container)}
+  if(!container) return;
+  container.innerHTML=modules.map(m=>`<div class="card" onclick="${m.url?`window.open('${m.url}','_blank')`:`toast('${m.name} tez kunda!')`}" style="border-color:rgba(168,85,247,.2)"><div class="card-icon" style="color:#a855f7">${m.icon}</div><div class="card-label">${m.name}</div></div>`).join('');
+}
+function adminResetAllAi(){
+  if(!confirm('Barcha AI limitlarni reset qilasizmi?')) return;
+  const users=getUsers(); Object.keys(users).forEach(k=>{users[k].aiUsed=0;users[k].aiUnlimited=false}); saveUsers(users);
+  aiUsed=0; localStorage.setItem(AI_COUNT_KEY,'0'); updateAiCounter(); toast('✅ Barcha AI limitlar reset qilindi');
+}
+
+// ════════ INIT ════════
+updateConvUnits();
+trackUser();
+addModulesToHome();
+// Check if has unlimited
+if(hasUnlimitedAI()){ aiUsed=0; }
+if(window.Telegram?.WebApp){
+  Telegram.WebApp.expand();
+  Telegram.WebApp.setHeaderColor('#0f0f0f');
+  Telegram.WebApp.setBackgroundColor('#0f0f0f');
+  const user=Telegram.WebApp.initDataUnsafe?.user;
+  if(user?.first_name){
+    document.getElementById('d-name').value=user.first_name.toUpperCase().slice(0,10);
+  }
+}
+</script>
+
+<!-- ════════════ ADMIN LOGIN OVERLAY ════════════ -->
+<div id="admin-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.95);backdrop-filter:blur(16px);z-index:2000;align-items:center;justify-content:center;">
+  <div style="background:var(--surface);border:1.5px solid var(--border);border-radius:20px;padding:32px 24px;width:calc(100% - 48px);max-width:360px;">
+    <div style="text-align:center;margin-bottom:24px">
+      <div style="font-size:40px;margin-bottom:10px">🔐</div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:700;letter-spacing:1px">ADMIN PANEL</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px">Maxfiy kirish</div>
+    </div>
+    <input id="admin-pass-input" type="password" placeholder="Parolni kiriting..." style="width:100%;background:var(--bg);border:2px solid var(--border);border-radius:12px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:16px;padding:14px;outline:none;margin-bottom:14px;letter-spacing:3px;text-align:center;" onkeydown="if(event.key==='Enter')adminLogin()"/>
+    <button onclick="adminLogin()" style="width:100%;background:linear-gradient(135deg,#a855f7,#6366f1);color:#fff;border:none;border-radius:12px;padding:15px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:10px">KIRISH</button>
+    <button onclick="closeAdminLogin()" style="width:100%;background:var(--surface2);color:var(--muted);border:1.5px solid var(--border);border-radius:12px;padding:13px;font-size:13px;font-weight:700;cursor:pointer">← Orqaga</button>
+  </div>
+</div>
+
+<!-- ════════════ ADMIN PANEL ════════════ -->
+<div id="admin-panel" style="display:none;position:fixed;inset:0;background:var(--bg);z-index:1500;flex-direction:column;overflow:hidden;">
+  <!-- Header -->
+  <div style="padding:16px 18px 12px;background:rgba(168,85,247,.08);border-bottom:1px solid rgba(168,85,247,.2);display:flex;align-items:center;justify-content:space-between;flex-shrink:0">
+    <div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:700;color:#a855f7">⚙️ ADMIN PANEL</div>
+      <div style="font-size:11px;color:var(--muted)">MathSolver Pro boshqaruv</div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button onclick="adminLogout()" style="padding:8px 14px;border:1.5px solid #f87171;border-radius:10px;background:transparent;color:#f87171;font-size:12px;font-weight:700;cursor:pointer">Chiqish</button>
+      <button onclick="closeAdminPanel()" style="padding:8px 14px;border:1.5px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-size:12px;font-weight:700;cursor:pointer">✕</button>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div style="display:flex;gap:6px;padding:12px 18px;border-bottom:1px solid var(--border);overflow-x:auto;flex-shrink:0">
+    <div class="adm-tab active" id="at-users" onclick="adminTab('users')" style="background:var(--surface);border:1.5px solid var(--border);border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .2s">👥 Foydalanuvchilar</div>
+    <div class="adm-tab" id="at-codes" onclick="adminTab('codes')" style="background:var(--surface);border:1.5px solid var(--border);border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .2s">🔑 Pirami Kodlar</div>
+    <div class="adm-tab" id="at-modules" onclick="adminTab('modules')" style="background:var(--surface);border:1.5px solid var(--border);border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .2s">📦 Modullar</div>
+    <div class="adm-tab" id="at-ai" onclick="adminTab('ai')" style="background:var(--surface);border:1.5px solid var(--border);border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .2s">🤖 AI Sozlash</div>
+  </div>
+
+  <!-- Content -->
+  <div style="flex:1;overflow-y:auto;padding:16px 18px;">
+
+    <!-- USERS -->
+    <div class="adm-section" id="adm-users">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <div style="font-weight:700;font-size:14px">Barcha foydalanuvchilar</div>
+        <button onclick="renderAdminUsers()" style="padding:6px 12px;border:1.5px solid var(--border);border-radius:8px;background:var(--surface);color:var(--muted);font-size:11px;cursor:pointer">🔄 Yangilash</button>
+      </div>
+      <div id="adm-users-list"></div>
+    </div>
+
+    <!-- CODES -->
+    <div class="adm-section" id="adm-codes" style="display:none">
+      <div style="font-weight:700;font-size:14px;margin-bottom:14px">🔑 Pirami Kod tizimi</div>
+
+      <div style="background:rgba(168,85,247,.07);border:1.5px solid rgba(168,85,247,.2);border-radius:12px;padding:14px;margin-bottom:14px;font-size:12px;color:#c4b5fd;line-height:1.7">
+        <b>Pirami kod nima?</b><br>
+        Admin kod yaratadi → foydalanuvchi kodni kiritadi → cheksiz AI yoqiladi.<br>
+        Har bir kod faqat bir marta ishlatiladi.
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+        <div><label>Nechta kod:</label><input id="code-qty" type="number" value="1" min="1" max="20" style="margin-bottom:0"/></div>
+        <div><label>Muddat (kun, 0=cheksiz):</label><input id="code-days" type="number" value="0" min="0" style="margin-bottom:0"/></div>
+      </div>
+      <button onclick="createCode()" style="width:100%;background:linear-gradient(135deg,#a855f7,#6366f1);color:#fff;border:none;border-radius:12px;padding:14px;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:10px">✨ Kod yaratish</button>
+
+      <div style="background:var(--surface2);border:1.5px solid var(--border);border-radius:10px;padding:12px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between">
+        <div id="new-code-display" style="font-family:'JetBrains Mono',monospace;font-size:13px;color:#a855f7;letter-spacing:1px;white-space:pre;flex:1">—</div>
+        <button onclick="copyCode()" style="padding:8px 12px;border:1.5px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:12px;cursor:pointer;flex-shrink:0;margin-left:10px">📋 Nusxa</button>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div style="font-weight:700;font-size:13px">Barcha kodlar</div>
+        <span id="adm-codes-count" style="font-size:11px;color:var(--muted)">0 ta kod</span>
+      </div>
+      <div id="adm-codes-list"></div>
+    </div>
+
+    <!-- MODULES -->
+    <div class="adm-section" id="adm-modules" style="display:none">
+      <div style="font-weight:700;font-size:14px;margin-bottom:14px">📦 Yangi modul / o'yin qo'shish</div>
+      <label>Modul nomi:</label>
+      <input id="mod-name" type="text" placeholder="Masalan: Sudoku O'yini"/>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div><label>Ikonka:</label><input id="mod-icon" type="text" placeholder="🎮" style="margin-bottom:0;text-align:center;font-size:20px"/></div>
+        <div><label>Turi:</label><select id="mod-type" style="margin-bottom:0"><option value="game">🎮 O'yin</option><option value="module">📦 Modul</option></select></div>
+      </div>
+      <div style="margin-top:8px"><label>URL (ixtiyoriy):</label><input id="mod-url" type="text" placeholder="https://..."/></div>
+      <button onclick="addModule()" style="width:100%;background:linear-gradient(135deg,var(--green2),var(--green3));color:#fff;border:none;border-radius:12px;padding:14px;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:16px">➕ Qo'shish</button>
+      <div style="font-weight:700;font-size:13px;margin-bottom:10px">Qo'shilgan modullar:</div>
+      <div id="adm-modules-list"></div>
+    </div>
+
+    <!-- AI -->
+    <div class="adm-section" id="adm-ai" style="display:none">
+      <div style="font-weight:700;font-size:14px;margin-bottom:14px">🤖 AI Sozlamalari</div>
+      <div style="background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px">
+        <div style="font-size:13px;font-weight:700;margin-bottom:8px">Joriy holat</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.8">
+          Limit: <b style="color:#a855f7">20 ta savol</b><br>
+          Sizning ishlatganingiz: <b style="color:#a855f7" id="adm-my-used">—</b><br>
+          Pirami kodlar: <b style="color:var(--gold)" id="adm-codes-total">—</b>
+        </div>
+      </div>
+      <button onclick="adminResetAllAi()" style="width:100%;background:rgba(248,113,113,.1);border:1.5px solid #f87171;color:#f87171;border-radius:12px;padding:14px;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:10px">🔄 Barcha limitlarni reset qilish</button>
+      <button onclick="openCodeActivation()" style="width:100%;background:rgba(168,85,247,.1);border:1.5px solid #a855f7;color:#a855f7;border-radius:12px;padding:14px;font-size:13px;font-weight:700;cursor:pointer">🔑 Kod faollashtirish</button>
+    </div>
+
+  </div>
+</div>
+
+<style>
+.adm-tab{background:var(--surface);border:1.5px solid var(--border);border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .2s;}
+.adm-tab.active{border-color:#a855f7;color:#a855f7;background:rgba(168,85,247,.08);}
+</style>
+</body>
+</html>
